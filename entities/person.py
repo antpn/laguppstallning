@@ -1,0 +1,55 @@
+from dataclasses import dataclass
+
+from entities.entities import Entity
+
+
+@dataclass
+class Person(Entity):
+    id: int
+    fodelsedatum: str | None
+    fornamn: str | None
+    efternamn: str | None
+    epost: str | None
+    tel1: str | None
+    tel2: str | None
+    adress: str | None
+    postnummer: str | None
+    postort: str | None
+    arbete: str | None
+    grad: int | None
+    grad_sedan: int | None
+    befattning_prio: int | None
+    i_befattning_sedan: int | None
+    vpn_placering: int | None
+    vpn_nr: str | None
+    vpn_rodpunkt: str | None
+    vpn_las: str | None
+    ksp_grg: str | None
+    vpn_kommentar: str | None
+    vpn_inventerat: str | None
+
+
+@dataclass
+class PersonalShortView(Entity):
+    id: int
+    enhet: str | None
+    befattning: str | None
+    efternamn: str | None
+    fornamn: str | None
+    epost: str | None
+    tel1: str | None
+    tel2: str | None
+    adress: str | None
+    postnummer: str | None
+    postort:str | None
+    arbete: str | None
+    befattning: str | None
+    prio_befattning: str | None
+    i_befattning_sedan: int | None
+    grad: str | None
+    grad_sedan: int | None
+
+@dataclass
+class PersonInCombobox(Entity):
+    id: int
+    name: str
