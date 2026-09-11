@@ -27,6 +27,12 @@ def run_query(db: Database, sql:str, params: Sequence[Any] = ()):
         conn.close()
 
 def generate_insert(data_model: Entity, target: str) -> tuple[str, tuple[str, ...]]:
+    """
+    Generate an insert sql string
+    :param data_model: The data model with its data to be inserted
+    :param target: The name of the target table
+    :return: A tuple with the insert sql string and a tuple with the insert parameters
+    """
     d = asdict(data_model)
     d.pop("id")  # id sätts av databasen, ta bort det
     columns = ", ".join(d.keys())  # "namn, befattning"

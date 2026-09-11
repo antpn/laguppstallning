@@ -88,7 +88,7 @@ class BaseTable(QWidget, Generic[T, M]):
     def select_object(self, value: Any, attr: str = 'id') -> None:
         """
         Select the first row in the table that matches the given value in a certain field.
-        :param value: The value to find and base the selection on. If value i None the selection is cleared.
+        :param value: The value to find and base the selection on. If value is None the selection is cleared.
         :param attr: The name of the field in the table model to find.
         :return: None
         """

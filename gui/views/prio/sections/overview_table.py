@@ -30,3 +30,8 @@ class PrioOverview(BaseTable[Priobefattningar, PriobefattningarModel]):
             return
         print(f"{position.befattnings_id} {position.befattning} vald.")
         self.position_selected.emit(position.id)
+
+    def update_table(self, select_id: int) -> None:
+        self.model.refresh()
+        value = None if select_id == -1 else select_id
+        self.select_object(value)

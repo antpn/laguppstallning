@@ -44,3 +44,27 @@ def select_persons_in_prio_position(db: Database, prio_id:int) -> list[PersonInC
     res = get_query(db, sql, (prio_id,))
 
     return [PersonInCombobox(**r) for r in res]
+
+
+def select_personal_not_in_prio_position(db: Database, prio_id:int):
+    """
+    Get a list of all personal that not have a specific prio position.
+    :param db: A database connection
+    :param prio_id: The id of the prio position
+    :return: A list of PersonInCombobox for personal that are not in that specific prio position
+    """
+    sql = ("SELECT id, efternamn || ' ' || fornamn AS name FROM personal "
+           "WHERE NOT befattning_prio= ? OR befattning_prio IS NULL")
+    res = get_query(db, sql, (prio_id,))
+
+    return [PersonInCombobox(**r) for r in res]
+
+
+def update_prio_position(db:Database, person_id:int, prio_id:int | None):
+    sql = "UPDATE personal SET befattning_prio = ? WHERE id = ?"
+    run_query(db, sql, (prio_id, person_id))
+
+
+def clear_prio_position(db:Database, prio_id:int):
+    sql = "UPDATE personal SET befattning_prio = NULL WHERE befattning_prio = ?"
+    run_query(db, sql, (prio_id, ))

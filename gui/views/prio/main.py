@@ -20,4 +20,5 @@ class PrioWindow(QWidget):
         layout.addWidget(self.section2)
         self.setLayout(layout)
 
+        self.section1.position_updated.connect(self.section2.update_table)
         self.section2.position_selected.connect(self.section1.update_selection)
