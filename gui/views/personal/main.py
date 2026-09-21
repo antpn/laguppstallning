@@ -1,10 +1,13 @@
-from PySide6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QSizePolicy, QMessageBox, QLabel
+from PySide6.QtCore import Signal, Qt
+from PySide6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QSizePolicy, QMessageBox, QLabel, \
+    QLineEdit
 
+from database.connection import Database
 from database.crud import personal
-from .sections.overview_table import PersonalTabell
-from .sections.personal_details import PersonDetails
-from .sections.personal_relations import PersonalRelations
-from ..utils import ja_nej_msg_box
+from entities.person import PersonalShortView
+from ..modals.personal import PersonDetails, PersonalRelations, PersonalDialog
+from ..utils import ja_nej_msg_box, BaseTable
+from ...models.personal import PersonalOverViewModel
 
 
 class PersonalWindow(QWidget):
@@ -12,66 +15,50 @@ class PersonalWindow(QWidget):
         super().__init__()
 
         self._db = db
-
-        # Varje sektion är sin egen widget – huvudfönstret ser bara dem
-        self.section1 = PersonDetails(db)
-        self.section2 = PersonalRelations(db)
-        self.section3 = PersonalTabell(db)
-
-        # Detaljvyn: ta bara den höjd innehållet behöver, väx inte
-        self.section1.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
-
-        # Tabellen: låt den ta allt kvarvarande utrymme
-        self.section2.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Expanding)
-        self.section3.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Expanding)
+        self.personal_table = PersonalTabell(db)
 
         # Sätt ihop: splitter överst, knapprad under
         layout = QVBoxLayout()
-        layout.addWidget(self.section1)
-        layout.addWidget(self.section2)
-        layout.addWidget(self.section3)
+
+        layout.addWidget(self.personal_table)
 
         ### Edit buttons ###
         personal_edit_button_layout = QHBoxLayout()
-        self.btn_save_person = QPushButton("Spara")
-        self.btn_add_person = QPushButton("Ny")
-        self.btn_delete_person = QPushButton("Ta bort")
-        personal_edit_button_layout.addWidget(self.btn_save_person)
-        personal_edit_button_layout.addWidget(self.btn_add_person)
+        btn_add_person = QPushButton("Ny")
+        btn_edit_person = QPushButton("Redigera")
+        btn_delete_person = QPushButton("Ta bort")
+        personal_edit_button_layout.addWidget(btn_add_person)
+        personal_edit_button_layout.addWidget(btn_edit_person)
         personal_edit_button_layout.addStretch()
-        personal_edit_button_layout.addWidget(self.btn_delete_person)
+        personal_edit_button_layout.addWidget(btn_delete_person)
         # Button actions
-        self.btn_save_person.clicked.connect(self._save_person)
-        self.btn_add_person.clicked.connect(self._new_person)
-        self.btn_delete_person.clicked.connect(self._delete_person)
+        btn_add_person.clicked.connect(self._new_person)
+        btn_edit_person.clicked.connect(self._edit_person)
+        btn_delete_person.clicked.connect(self._delete_person)
 
         layout.addLayout(personal_edit_button_layout)
 
         self.setLayout(layout)
 
-        # Signals
-        self.section3.person_selected.connect(self._person_changed)
-        self.section3.table.selectRow(0)
-
-        self.section1.person_updated.connect(self._person_updated)
-
     def _person_updated(self, person_id:int | None):
-        self.section3.model.refresh()
-        self.section3.select_object(person_id)
-
-    def _person_changed(self, person_id:int):
-        self.section1.load_person(person_id)
-        self.section2.load_person(person_id)
-
-    def _save_person(self):
-        self.section1.save_person()
+        self.personal_table.model.refresh()
+        self.personal_table.select_object(person_id)
 
     def _new_person(self):
-        self.section3.select_object(None)
-        self.section1.new_person()
+        new_id = PersonalDialog(self._db, None).get_value()
+        self._person_updated(new_id)
+
+    def _edit_person(self):
+        person = self.personal_table.selected_object()
+        if person is None:
+            return
+        edited_id = PersonalDialog(self._db, person.id).get_value()
+        if edited_id is not None:
+            self._person_updated(edited_id)
+
 
     def _delete_person(self):
-        person = self.section3.selected_object()
+        person = self.personal_table.selected_object()
 
         if person is None:
             return
@@ -86,4 +73,28 @@ class PersonalWindow(QWidget):
         if msg_check_ok:
             personal.delete(self._db, person.id)
             self._person_updated(None)
-            self.section1._clear_all()
+
+
+class PersonalTabell(BaseTable[PersonalShortView, PersonalOverViewModel]):
+    person_selected = Signal(int)
+
+    def __init__(self, db: Database):
+        super().__init__(PersonalOverViewModel(db))
+
+        # Filter
+        self.search = QLineEdit()
+        self.search.setPlaceholderText("Filtrera...")
+        self.proxy.setFilterKeyColumn(-1)  # -1 = filtrera över alla kolumner
+        self.proxy.setFilterCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
+        self.search.textChanged.connect(self.proxy.setFilterFixedString)
+        self._layout.insertWidget(0, self.search)  # lägg överst, ovanför tabellen
+
+        # Signal change in selection
+        self.table.selectionModel().selectionChanged.connect(self._on_selection_changed)
+
+    def _on_selection_changed(self, selected, deselected):
+        person = self.selected_object()
+        if person is None:
+            return
+        print(f"{person.fornamn} {person.efternamn} vald.")
+        self.person_selected.emit(person.id)
