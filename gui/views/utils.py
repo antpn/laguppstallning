@@ -1,7 +1,7 @@
 from typing import TypeVar, Generic, Any, NamedTuple, Generator
 
 from PySide6.QtWidgets import QWidget, QVBoxLayout, QTableView, QAbstractItemView, QMessageBox, QDialogButtonBox, \
-    QListWidget, QHBoxLayout, QListWidgetItem
+    QListWidget, QHBoxLayout, QListWidgetItem, QBoxLayout, QPushButton, QDialog, QLineEdit, QFormLayout
 from PySide6.QtCore import QSortFilterProxyModel, Qt, QItemSelectionModel, Signal, QModelIndex, QSignalBlocker
 
 from entities.entities import Entity
@@ -268,3 +268,88 @@ def clean_text(text: str) -> str | None:
     """
     trimmed = text.strip()
     return trimmed if len(trimmed) > 0 else None
+
+
+class NewEditRemoveButtonRow(QBoxLayout):
+
+    def __init__(self):
+        super().__init__(QBoxLayout.Direction.LeftToRight)
+        self.new = QPushButton("Ny")
+        self.edit = QPushButton("Redigera")
+        self.drop = QPushButton("Ta bort")
+        self.addWidget(self.new)
+        self.addWidget(self.edit)
+        self.addWidget(self.drop)
+
+
+class MoveItemsButtons(QBoxLayout):
+    def __init__(self):
+        super().__init__(QBoxLayout.Direction.TopToBottom)
+        self.btn_up = QPushButton("˄")
+        self.btn_down = QPushButton("˅")
+        self.addStretch()
+        self.addWidget(self.btn_up)
+        self.addWidget(self.btn_down)
+        self.addStretch()
+
+
+class MoveAddItemsButtons(QBoxLayout):
+    def __init__(self):
+        super().__init__(QBoxLayout.Direction.TopToBottom)
+        self.btn_up = QPushButton("˄")
+        self.btn_down = QPushButton("˅")
+        self.btn_add = QPushButton("˂")
+        self.btn_remove = QPushButton("˃")
+        self.addStretch()
+        self.addWidget(self.btn_add)
+        self.addWidget(self.btn_remove)
+        self.addStretch()
+        self.addWidget(self.btn_up)
+        self.addWidget(self.btn_down)
+        self.addStretch()
+
+
+class NewEditDialog(QDialog):
+    def __init__(self, variable: str, default: str | None = None,
+                 parent: QWidget | None = None):
+        """
+        Launch a Modal Dialog box to edit or create a new item
+        : variable: Name of the new item
+        :param default: The default text to fill the dialog box with.
+        """
+        super().__init__(parent)
+        self.default = default
+
+        self.setWindowTitle(variable)
+        # --- Input fields ---
+        self.value = QLineEdit()
+        self.value.setText(default or "")
+        form = QFormLayout()
+        form.addRow(variable, self.value)
+
+        # --- OK / Exit-buttons ---
+        buttons = spara_avbryt_buttons()
+        buttons.accepted.connect(self._on_accept)  # Spara-button pushed
+        buttons.rejected.connect(self.reject)  # Avbryt-button pushed
+
+        layout = QVBoxLayout()
+        layout.addLayout(form)
+        layout.addWidget(buttons)
+        self.setLayout(layout)
+
+    def get_value(self) -> str | None:
+        if self.exec():
+            cln_txt = clean_text(self.value.text())
+            if cln_txt == self.default:
+                # No need to do anything since the output is the same as the input
+                return None
+            else:
+                return clean_text(self.value.text())
+        return None  # None = användaren avbröt
+
+    def _on_accept(self):
+        if clean_text(self.value.text()) is None:
+            QMessageBox.warning(self, "Värde saknas", "Fältet kan inte lämnas tomt.")
+            return
+        else:
+            self.accept()

@@ -1,6 +1,9 @@
+from dataclasses import asdict
+from datetime import date
+
 from database.connection import Database
 from database.utils import run_query, generate_insert, generate_update, get_query
-from entities.person import Person, PersonInCombobox
+from entities.person import Person, PersonInCombobox, PersonalWeapons
 
 
 def get_person(db: Database, person_id: int) -> Person:
@@ -68,3 +71,47 @@ def update_prio_position(db:Database, person_id:int, prio_id:int | None):
 def clear_prio_position(db:Database, prio_id:int):
     sql = "UPDATE personal SET befattning_prio = NULL WHERE befattning_prio = ?"
     run_query(db, sql, (prio_id, ))
+
+
+def get_weapon_for_person(db:Database, person_id:int) -> PersonalWeapons:
+    sql =("SELECT id, vpn_placering, vpn_nr, vpn_rodpunkt, vpn_las, ksp_grg, vpn_kommentar, vpn_inventerat "
+          "FROM personal WHERE id = ?")
+    res = dict(get_query(db, sql, (person_id,))[0])
+    res['vpn_inventerat'] = date.fromisoformat(res['vpn_inventerat']) if res['vpn_inventerat'] else None
+    return PersonalWeapons(**res)
+
+
+def select_person_in_weapons_position(db:Database, weapons_position_id:int) -> int | None:
+    sql = "SELECT id FROM personal WHERE vpn_placering = ?"
+    res = get_query(db, sql, (weapons_position_id,))
+    if len(res) == 0:
+        return None
+    else:
+        return int(res[0][0])
+
+
+def update_weapon_for_person(db:Database, weapons_data:PersonalWeapons):
+    sql_clean = "UPDATE personal SET vpn_placering = NULL WHERE vpn_placering = :vpn_placering"
+    sql_update = ("UPDATE personal SET "
+           "vpn_placering = :vpn_placering, "
+           "vpn_nr = :vpn_nr, "
+           "vpn_rodpunkt = :vpn_rodpunkt, "
+           "vpn_las = :vpn_las, "
+           "ksp_grg = :ksp_grg, "
+           "vpn_kommentar = :vpn_kommentar, "
+           "vpn_inventerat = :vpn_inventerat "
+           "WHERE id = :id")
+
+    params = asdict(weapons_data)
+
+    conn = db.connect()
+    try:
+
+        conn.execute(sql_clean, params)
+        conn.execute(sql_update, params)
+        conn.commit()
+    except Exception as e:
+        conn.rollback()
+        raise e
+    finally:
+        conn.close()

@@ -1,94 +1,12 @@
 from PySide6.QtCore import Signal, QSignalBlocker
-from PySide6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QComboBox, QFormLayout, QGroupBox, \
-    QPushButton, QLabel, QLayout, QBoxLayout, QGridLayout, QDialog, QLineEdit, QMessageBox
+from PySide6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QComboBox, QGroupBox, \
+    QPushButton, QLabel, QGridLayout, QMessageBox
 
 from database.connection import Database
 from database.crud import underenheter, plutonsbefattningar, personal
-from gui.views.utils import OrderableList, OrderedItem, spara_avbryt_buttons, clean_text, ja_nej_msg_box
-
-
-class ButtonRow(QBoxLayout):
-
-    def __init__(self):
-        super().__init__(QBoxLayout.Direction.LeftToRight)
-        self.new = QPushButton("Ny")
-        self.edit = QPushButton("Redigera")
-        self.drop = QPushButton("Ta bort")
-        self.addWidget(self.new)
-        self.addWidget(self.edit)
-        self.addWidget(self.drop)
-
-
-class MoveItemsButtons(QBoxLayout):
-    def __init__(self):
-        super().__init__(QBoxLayout.Direction.TopToBottom)
-        self.btn_up = QPushButton("˄")
-        self.btn_down = QPushButton("˅")
-        self.addStretch()
-        self.addWidget(self.btn_up)
-        self.addWidget(self.btn_down)
-        self.addStretch()
-
-
-class MoveAddItemsButtons(QBoxLayout):
-    def __init__(self):
-        super().__init__(QBoxLayout.Direction.TopToBottom)
-        self.btn_up = QPushButton("˄")
-        self.btn_down = QPushButton("˅")
-        self.btn_add = QPushButton("˂")
-        self.btn_remove = QPushButton("˃")
-        self.addStretch()
-        self.addWidget(self.btn_add)
-        self.addWidget(self.btn_remove)
-        self.addStretch()
-        self.addWidget(self.btn_up)
-        self.addWidget(self.btn_down)
-        self.addStretch()
-
-
-class NewEditDialog(QDialog):
-    def __init__(self, variable: str, default: str | None = None, parent: QWidget | None = None):
-        """
-        Launch a Modal Dialog box to edit or create a new item
-        : variable: Name of the new item
-        :param default: The default text to fill the dialog box with.
-        """
-        super().__init__(parent)
-        self.default = default
-
-        self.setWindowTitle(variable)
-        # --- Input fields ---
-        self.value = QLineEdit()
-        self.value.setText(default or "")
-        form = QFormLayout()
-        form.addRow(variable, self.value)
-
-        # --- OK / Exit-buttons ---
-        buttons = spara_avbryt_buttons()
-        buttons.accepted.connect(self._on_accept)  # Spara-button pushed
-        buttons.rejected.connect(self.reject)  # Avbryt-button pushed
-
-        layout = QVBoxLayout()
-        layout.addLayout(form)
-        layout.addWidget(buttons)
-        self.setLayout(layout)
-
-    def get_value(self) -> str | None:
-        if self.exec():
-            cln_txt = clean_text(self.value.text())
-            if cln_txt == self.default:
-                # No need to do anything since the output is the same as the input
-                return None
-            else:
-                return clean_text(self.value.text())
-        return None  # None = användaren avbröt
-
-    def _on_accept(self):
-        if clean_text(self.value.text()) is None:
-            QMessageBox.warning(self, "Värde saknas", "Fältet kan inte lämnas tomt.")
-            return
-        else:
-            self.accept()
+from gui.views.utils import OrderableList, OrderedItem, ja_nej_msg_box, \
+    NewEditRemoveButtonRow, \
+    MoveItemsButtons, MoveAddItemsButtons, NewEditDialog
 
 
 class PositionsDetails(QWidget):
@@ -107,7 +25,7 @@ class PositionsDetails(QWidget):
         subdivision_vert_layout.addWidget(QLabel("Tillgängliga underenheter"))
         self.subdivision_widget = OrderableList()
         subdivision_vert_layout.addWidget(self.subdivision_widget)
-        unit_buttons = ButtonRow()
+        unit_buttons = NewEditRemoveButtonRow()
         subdivision_vert_layout.addLayout(unit_buttons)
         subdivision_layout.addLayout(subdivision_vert_layout)
         move_unit_buttons = MoveItemsButtons()
@@ -128,7 +46,7 @@ class PositionsDetails(QWidget):
         positions_layout.addWidget(QLabel("Tillgängliga befattningar"), 0, 2)
         self.available_positions_widget = OrderableList()
         positions_layout.addWidget(self.available_positions_widget, 1, 2)
-        positions_buttons = ButtonRow()
+        positions_buttons = NewEditRemoveButtonRow()
         positions_layout.addLayout(positions_buttons, 2, 2)
 
         positions_group.setLayout(positions_layout)
