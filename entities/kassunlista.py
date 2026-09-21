@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from datetime import datetime
 
 from entities.entities import Entity
 
@@ -6,3 +7,16 @@ from entities.entities import Entity
 class VpnPositionsInCombobox(Entity):
     id: int
     position: str
+
+@dataclass
+class KassunlistaView(Entity):
+    id: int
+    omrade: str
+    placering: int
+    namn: str | None = None
+    vpn_nr: str | None = None
+    vpn_rodpunkt: str | None = None
+    vpn_las: str | None = None
+    ksp_grg: str | None = None
+    vpn_kommentar: str | None = None
+    vpn_inventerat: datetime | None = None

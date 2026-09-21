@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from datetime import date
 
 from entities.entities import Entity
 
@@ -53,3 +54,14 @@ class PersonalShortView(Entity):
 class PersonInCombobox(Entity):
     id: int
     name: str
+
+@dataclass
+class PersonalWeapons(Entity):
+    id: int | None = None
+    vpn_placering: int | None = None
+    vpn_nr: str | None = None
+    vpn_rodpunkt: str | None = None
+    vpn_las: str | None = None
+    ksp_grg: str | None = None
+    vpn_kommentar: str | None = None
+    vpn_inventerat: date | None = None

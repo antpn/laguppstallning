@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, date
 from typing import TypeVar, Generic
 
 from PySide6.QtCore import QAbstractTableModel, QModelIndex, Qt
@@ -31,6 +31,8 @@ class BaseTableModel(QAbstractTableModel, Generic[T]):
                 value = ""
             elif isinstance(value, datetime):
                 value = value.strftime("%Y-%m-%d %H:%M")
+            elif isinstance(value, date):
+                value = value.strftime("%Y-%m-%d")
             return value
         else:
             return None

@@ -4,7 +4,6 @@ from database.connection import Database
 from gui.views.personal.main import PersonalWindow
 from gui.views.positions.main import PositionsWindow
 from gui.views.prio.main import PrioWindow
-from gui.views.reports.main import ReportsWindow
 from gui.views.weapons.main import WeaponsWindow
 
 
@@ -21,7 +20,6 @@ class MainWindow(QMainWindow):
         self.nav.addItem("Befattningar")
         self.nav.addItem("PRIO")
         self.nav.addItem("Kassunlista")
-        self.nav.addItem("Rapporter")
         self.nav.setFixedWidth(180)
 
         # Main windows, already loaded ontop of each other
@@ -30,7 +28,6 @@ class MainWindow(QMainWindow):
         self.stack.addWidget(PositionsWindow(db))  # Window 1
         self.stack.addWidget(PrioWindow(db))  # Window 2
         self.stack.addWidget(WeaponsWindow(db))  # Window 3
-        self.stack.addWidget(ReportsWindow(db))  # Window 4
 
         # Change the window when selection change in the navbar
         self.nav.currentRowChanged.connect(self.stack.setCurrentIndex)
