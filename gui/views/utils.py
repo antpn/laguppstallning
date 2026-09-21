@@ -1,8 +1,9 @@
+import datetime
 from typing import TypeVar, Generic, Any, NamedTuple, Generator
 
 from PySide6.QtWidgets import QWidget, QVBoxLayout, QTableView, QAbstractItemView, QMessageBox, QDialogButtonBox, \
-    QListWidget, QHBoxLayout, QListWidgetItem, QBoxLayout, QPushButton, QDialog, QLineEdit, QFormLayout
-from PySide6.QtCore import QSortFilterProxyModel, Qt, QItemSelectionModel, Signal, QModelIndex, QSignalBlocker
+    QListWidget, QHBoxLayout, QListWidgetItem, QBoxLayout, QPushButton, QDialog, QLineEdit, QFormLayout, QDateEdit
+from PySide6.QtCore import QSortFilterProxyModel, Qt, QItemSelectionModel, Signal, QModelIndex, QSignalBlocker, QDate
 
 from entities.entities import Entity
 from gui.models.utils import BaseTableModel
@@ -268,6 +269,18 @@ def clean_text(text: str) -> str | None:
     """
     trimmed = text.strip()
     return trimmed if len(trimmed) > 0 else None
+
+def get_date_as_iso(date_dialog: QDateEdit) -> str | None:
+    """
+    Transform a date from a QDateEdit to a isoformatted string, or None if the date is at its minimum date.
+    :param date_dialog: The date from the QDateEdit, extracted by .date()
+    :return: An ISO-formatted date string or None if the input date == minimumDate
+    """
+    the_date:QDate = date_dialog.date()
+    if the_date == date_dialog.minimumDate():
+        return None
+    return the_date.toPython().isoformat()
+
 
 
 class NewEditRemoveButtonRow(QBoxLayout):

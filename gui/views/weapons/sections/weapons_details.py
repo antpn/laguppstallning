@@ -378,7 +378,7 @@ class WeaponsDetails(QWidget):
             vpn_las=clean_text(self.vapenlas_nr.text()),
             ksp_grg=clean_text(self.ksp_grg_nr.text()),
             vpn_kommentar=clean_text(self.vpn_comment.text()),
-            vpn_inventerat=clean_text(self.vpn_inventerat.date().toPython().isoformat())
+            vpn_inventerat=None if self.vpn_inventerat.date() == self.vpn_inventerat.minimumDate() else self.vpn_inventerat.date().toPython().isoformat()
         )
 
         personal.update_weapon_for_person(self._db, data)
