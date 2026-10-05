@@ -1,0 +1,96 @@
+import os
+from dataclasses import dataclass
+from typing import NamedTuple, Callable
+
+from PySide6.QtWidgets import QMessageBox
+
+from database.connection import Database
+from database.crud import kassunlista
+from database.crud.personal import get_personnel_for_pdf
+from entities.entities import Entity
+from exports.pdf.export import render_weapons_report, render_call_list_report, render_personal_list_report
+from exports.request import ExportRequest, ReportType, ExportFormat
+
+
+
+class ExportFunctions(NamedTuple):
+    function: Callable[[str, list[Entity]], None]
+    query: Callable[[Database], list[Entity]] | Callable[[Database, list[int]], list[Entity]]
+    filter_function: bool
+    kwargs: dict = {}
+
+EXPORT_PDF_FUNCTIONS = {
+    ReportType.CALL_LIST: ExportFunctions(
+        function=render_call_list_report,
+        query=get_personnel_for_pdf,
+        filter_function=True,
+        kwargs={"order_by": "e.sorteringsordning NULLS LAST, pb.sorteringsordning NULLS LAST"}
+    ),
+    ReportType.PERSONNEL: ExportFunctions(
+        function=render_personal_list_report,
+        query=get_personnel_for_pdf,
+        filter_function=True,
+        kwargs={"order_by": "namn NULLS LAST"}
+    ),
+    ReportType.PERSONNEL_WEAPONS: None,
+    ReportType.POSITION_PRIO: None,
+    ReportType.POSITION_PLATOON: None,
+    ReportType.WEAPONS: ExportFunctions(
+        function=render_weapons_report,
+        query=kassunlista.select_kassunlista_view,
+        filter_function=False
+    ),
+    ReportType.PERSON: None,
+    ReportType.SUMMARY: None,
+}
+
+EXPORT_EXCEL_FUNCTIONS = {
+    ReportType.CALL_LIST: None,
+    ReportType.PERSONNEL: None,
+    ReportType.PERSONNEL_WEAPONS: None,
+    ReportType.POSITION_PRIO: None,
+    ReportType.POSITION_PLATOON: None,
+    ReportType.WEAPONS: None,
+    ReportType.PERSON: None,
+    ReportType.SUMMARY: None,
+}
+
+
+def generate_export(path: str, request: ExportRequest, db:Database):
+    export_functions = None
+    if request.format == ExportFormat.PDF:
+        export_functions = EXPORT_PDF_FUNCTIONS[request.report]
+    elif request.format == ExportFormat.XLSX:
+        export_functions = EXPORT_EXCEL_FUNCTIONS[request.report]
+
+    if export_functions is None:
+        QMessageBox.critical(None, "Export misslyckades",
+                             "Denna export är ännu inte implementerad.")
+        return
+    else:
+        func, q_func, to_filter, kwargs = export_functions
+
+    q_args = [db]
+    if to_filter:
+        q_args += [request.filter_by]
+
+    try:
+        data = q_func(*q_args, **kwargs)
+        func(path, data)
+    except Exception as e:
+        QMessageBox.critical(None, "Export misslyckades",
+                             "Exporten stötte på ett oväntat fel och kunde inte genomföras")
+        raise e
+
+    # Lyckades – erbjud att öppna
+    box = QMessageBox()
+    box.setIcon(QMessageBox.Icon.Information)
+    box.setWindowTitle("Export klar")
+    box.setText(f"Rapporten har sparats till:\n{path}")
+
+    open_btn = box.addButton("Öppna", QMessageBox.ButtonRole.AcceptRole)
+    box.addButton("Stäng", QMessageBox.ButtonRole.RejectRole)
+    box.exec()
+
+    if box.clickedButton() == open_btn:
+        os.startfile(path)

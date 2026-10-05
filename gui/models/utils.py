@@ -1,5 +1,5 @@
 from datetime import datetime, date
-from typing import TypeVar, Generic
+from typing import TypeVar, Generic, Any
 
 from PySide6.QtCore import QAbstractTableModel, QModelIndex, Qt
 

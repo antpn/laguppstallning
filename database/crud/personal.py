@@ -2,8 +2,8 @@ from dataclasses import asdict
 from datetime import date
 
 from database.connection import Database
-from database.utils import run_query, generate_insert, generate_update, get_query
-from entities.person import Person, PersonInCombobox, PersonalWeapons
+from database.utils import run_query, generate_insert, generate_update, get_query, parse_filter_with_none
+from entities.person import Person, PersonInCombobox, PersonalWeapons, PersonalListPDF
 
 
 def get_person(db: Database, person_id: int) -> Person:
@@ -115,3 +115,43 @@ def update_weapon_for_person(db:Database, weapons_data:PersonalWeapons):
         raise e
     finally:
         conn.close()
+
+def get_personnel_for_pdf(db:Database, subunits_filter:list[int|None],
+                                order_by:str = None) -> list[PersonalListPDF]:
+    where_str, params = parse_filter_with_none('e.id', subunits_filter)
+
+    order_by = '' if order_by is None else f'ORDER BY {order_by}'
+
+    sql = f"""
+    SELECT
+	e.enhet,
+	b.befattning, 
+	efternamn || ' ' || fornamn AS namn, 
+	tel1,
+	epost,
+	adress,
+	tel2,
+	arbete, 
+	fodelsedatum,
+	g.grad,
+	grad_sedan,
+	ppb.befattnings_id || ' ' || ppb.befattning AS prio_befattning,
+	i_befattning_sedan,
+	vpn_nr,
+	vpn_rodpunkt,
+	vpn_las,
+	ksp_grg,
+	vpn_kommentar,
+	vpn_inventerat
+    FROM personal AS p
+    LEFT JOIN plutonsbefattningar_personal AS pb ON p.id = pb.personal_id
+    LEFT JOIN plutonsbefattningar AS b ON b.id = pb.befattning_id
+    LEFT JOIN underenheter AS e ON e.id =  pb.enhet
+	LEFT JOIN grader AS g ON g.id = p.grad
+	LEFT JOIN priobefattningar AS ppb ON ppb.id = p.befattning_prio
+    {where_str}
+    {order_by}
+    """
+    res = get_query(db, sql, params)
+
+    return [PersonalListPDF(**r) for r in res]

@@ -23,7 +23,7 @@ class PersonalDialog(QDialog):
 
         # Varje sektion är sin egen widget – huvudfönstret ser bara dem
         self.section1 = PersonDetails(db, person_id)
-        self.section2 = PersonalRelations(db)
+        self.section2 = PersonalRelations(db, person_id)
         # --- OK / Exit-buttons ---
         buttons = spara_avbryt_buttons()
 
@@ -271,10 +271,10 @@ class PersonDetails(QWidget):
 
 
 class PersonalRelations(QWidget):
-    def __init__(self, db):
+    def __init__(self, db: Database, person_id: int | None):
         super().__init__()
         self._db = db
-        self._current_person_id: int | None = None
+        self._current_person_id = person_id
         self.comp_model = KompetenserPersonModel(self._db)
         self.comment_model = CommentsPersonModel(self._db)
 
@@ -325,6 +325,10 @@ class PersonalRelations(QWidget):
         layout.addLayout(comp_column)
         layout.addLayout(comment_column)
         self.setLayout(layout)
+
+        self.comp_model.refresh(self._current_person_id)
+        self.comment_model.refresh(self._current_person_id)
+
 
     def selected_comp(self) -> PersonalKompetenserView:
         return self.comp_table.selected_object()
@@ -395,8 +399,3 @@ class PersonalRelations(QWidget):
         if msg_check_ok:
             personal_kommentar.delete_comment(self._db, selected_comment)
             self.comment_model.refresh(self._current_person_id)
-
-    def load_person(self, person_id: int):
-        self._current_person_id = person_id
-        self.comp_model.refresh(person_id)
-        self.comment_model.refresh(person_id)

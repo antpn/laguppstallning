@@ -65,3 +65,25 @@ class PersonalWeapons(Entity):
     ksp_grg: str | None = None
     vpn_kommentar: str | None = None
     vpn_inventerat: date | None = None
+
+@dataclass
+class PersonalListPDF(Entity):
+    enhet:str | None
+    befattning: str | None
+    namn:str | None
+    tel1:str | None
+    epost:str | None
+    adress:str | None
+    tel2:str | None
+    arbete:str | None
+    fodelsedatum: str | None
+    grad: str | None
+    grad_sedan: int | None
+    prio_befattning: str | None
+    i_befattning_sedan: int | None
+    vpn_nr: str | None = None
+    vpn_rodpunkt: str | None = None
+    vpn_las: str | None = None
+    ksp_grg: str | None = None
+    vpn_kommentar: str | None = None
+    vpn_inventerat: date | None = None

@@ -4,6 +4,25 @@ from typing import Any, Sequence
 from database.connection import Database
 from entities.entities import Entity
 
+def parse_filter_with_none(column:str, items:list) -> tuple[str, tuple]:
+    """
+    Takes a list of items and returns a list of items that should be filtered in a IN clause
+    and returns WHERE part of the query. If there is a None in the list a OR column IS NULL is added at the end of
+    the string.
+    :param column: The name of the column to be filtered.
+    :param items: The list of items to be filtered.
+    :return: A tuple with the WHERE of the query, e.g. 'WHERE id IN (?, ?) OR id IS NULL' and the parameters,
+    where None is removed.
+    """
+    if None in items:
+        items.remove(None)
+        none_filer = " OR e.id IS NULL"
+    else:
+        none_filer = ""
+
+    placeholders = ", ".join("?" * len(items)) # Create `?` for the filter params
+
+    return f"WHERE {column} IN ({placeholders}){none_filer}", tuple(items)
 
 def get_query(db: Database, sql: str, params: Sequence[Any] = ()):
     conn = db.connect()
