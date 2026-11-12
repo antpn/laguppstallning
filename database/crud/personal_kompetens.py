@@ -7,7 +7,19 @@ from entities.kompetenser import PersonalKompetenserView, Kompetens, PersonalKom
 
 
 def select_person(db: Database, personal_id: int) -> List[PersonalKompetenserView]:
-    sql = 'SELECT * FROM personal_kompetenser_view WHERE personal_id = ?'
+    sql = """
+    SELECT 
+        p.id AS personal_id,
+        kompetenser.id AS kompetens_id,
+        kompetenser.kompetens,
+        k.year,
+        k.giltig, 
+        k.kommentar
+    FROM personal_kompetens AS k
+    INNER JOIN personal AS p ON p.id = k.personal_id
+    LEFT JOIN kompetenser ON kompetenser.id = k.kompetens_id
+    WHERE personal_id = ?
+    """
     res = get_query(db=db, sql=sql, params=(personal_id,))
     if len(res) == 0:
         return []

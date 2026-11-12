@@ -5,17 +5,19 @@ from PySide6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QS
 from database.connection import Database
 from database.crud import personal
 from entities.person import PersonalShortView
-from ..modals.personal import PersonDetails, PersonalRelations, PersonalDialog
+from ..modals.personal import PersonalDialog
 from ..utils import ja_nej_msg_box, BaseTable
 from ...models.personal import PersonalOverViewModel
+from ...models.signals import DataEvents
 
 
 class PersonalWindow(QWidget):
-    def __init__(self, db):
+    def __init__(self, db: Database, event: DataEvents):
         super().__init__()
 
         self._db = db
-        self.personal_table = PersonalTabell(db)
+        self._events = event
+        self.personal_table = PersonalTabell(db, event)
 
         # Sätt ihop: splitter överst, knapprad under
         layout = QVBoxLayout()
@@ -40,27 +42,25 @@ class PersonalWindow(QWidget):
 
         self.setLayout(layout)
 
-    def _person_updated(self, person_id:int | None):
-        self.personal_table.model.refresh()
-        self.personal_table.select_object(person_id)
-
     def _new_person(self):
-        new_id = PersonalDialog(self._db, None).get_value()
-        self._person_updated(new_id)
+        new_id = PersonalDialog(self._db, self._events, None).get_value()
+        self.personal_table.select_object(new_id)
 
     def _edit_person(self):
         person = self.personal_table.selected_object()
         if person is None:
+            QMessageBox.information(self, "Ingen person vald",
+                                    "Välj en person i listan för att redigera.")
             return
-        edited_id = PersonalDialog(self._db, person.id).get_value()
-        if edited_id is not None:
-            self._person_updated(edited_id)
+        PersonalDialog(self._db, self._events, person.id).get_value()
 
 
     def _delete_person(self):
         person = self.personal_table.selected_object()
 
         if person is None:
+            QMessageBox.information(self, "Ingen person vald",
+                                    "Välj en person i listan för att radera.")
             return
 
         msg_check_ok = ja_nej_msg_box(parent=self,
@@ -72,29 +72,12 @@ class PersonalWindow(QWidget):
 
         if msg_check_ok:
             personal.delete(self._db, person.id)
-            self._person_updated(None)
+            self._events.personal_changed.emit()
+            self.personal_table.select_object(None)
 
 
 class PersonalTabell(BaseTable[PersonalShortView, PersonalOverViewModel]):
     person_selected = Signal(int)
 
-    def __init__(self, db: Database):
-        super().__init__(PersonalOverViewModel(db))
-
-        # Filter
-        self.search = QLineEdit()
-        self.search.setPlaceholderText("Filtrera...")
-        self.proxy.setFilterKeyColumn(-1)  # -1 = filtrera över alla kolumner
-        self.proxy.setFilterCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
-        self.search.textChanged.connect(self.proxy.setFilterFixedString)
-        self._layout.insertWidget(0, self.search)  # lägg överst, ovanför tabellen
-
-        # Signal change in selection
-        self.table.selectionModel().selectionChanged.connect(self._on_selection_changed)
-
-    def _on_selection_changed(self, selected, deselected):
-        person = self.selected_object()
-        if person is None:
-            return
-        print(f"{person.fornamn} {person.efternamn} vald.")
-        self.person_selected.emit(person.id)
+    def __init__(self, db: Database, event: DataEvents):
+        super().__init__(PersonalOverViewModel(db, event))

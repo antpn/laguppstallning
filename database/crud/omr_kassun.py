@@ -66,3 +66,27 @@ def delete_area(db: Database, _id:int):
     sql = "DELETE FROM omr_kassun WHERE id=?"
     run_query(db, sql_update_srt, (_id,))
     run_query(db, sql, (_id,))
+
+def move_up(db: Database, _id:int):
+    sql = ("UPDATE omr_kassun SET sorteringsordning = CASE "
+           "WHEN id = :id THEN MIN(sorteringsordning - 1, (SELECT COUNT(id) FROM omr_kassun)) "
+           "WHEN sorteringsordning = (SELECT sorteringsordning - 1 FROM omr_kassun WHERE id = :id) THEN MAX(sorteringsordning + 1, 1) "
+           "ELSE sorteringsordning "
+           "END"
+           )
+    params = {
+        'id': _id,
+    }
+    run_query(db=db, sql=sql, params=params)
+
+def move_down(db: Database, _id:int):
+    sql = ("UPDATE omr_kassun SET sorteringsordning = CASE "
+           "WHEN id = :id THEN MIN(sorteringsordning + 1, (SELECT COUNT(id) FROM omr_kassun)) "
+           "WHEN sorteringsordning = (SELECT sorteringsordning + 1 FROM omr_kassun WHERE id = :id) THEN MAX(sorteringsordning - 1, 1) "
+           "ELSE sorteringsordning "
+           "END"
+           )
+    params = {
+        'id': _id,
+    }
+    run_query(db=db, sql=sql, params=params)

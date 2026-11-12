@@ -6,7 +6,7 @@ from PySide6.QtWidgets import (
 )
 
 from database.connection import Database
-from database.crud import underenheter
+from database.crud import underenheter, personal
 from entities.underenheter import Subunits
 from exports.request import ReportType, ExportFormat, ExportRequest
 
@@ -17,6 +17,7 @@ class ExportDialog(QDialog):
 
     def __init__(self, db:Database, parent=None):
         super().__init__(parent)
+        self._db = db
         self.setWindowTitle("Exportera")
 
         # Rapportval – fylls genom att loopa enumen, så dialogen
@@ -30,7 +31,7 @@ class ExportDialog(QDialog):
         for export_format in ExportFormat:
             self.format.addItem(export_format.label(), export_format)
 
-        filter_units = underenheter.select_all(db)
+        filter_units = underenheter.select_all(self._db)
 
         self.unit_filter = CheckList(filter_units)
 
@@ -72,10 +73,18 @@ class ExportDialog(QDialog):
 
     def _build_request(self) -> ExportRequest:
         """Bygg beställningen av dialogens aktuella val."""
+        report_type = self.report.currentData()
+        frmt = self.format.currentData()
+
+        if report_type == ReportType.PERSON:
+            fltr=SelectPerson(self._db).get_value()
+        else:
+            fltr=self.unit_filter.filtered_ids()
+
         return ExportRequest(
-            report=self.report.currentData(),
-            format=self.format.currentData(),
-            filter_by=self.unit_filter.filtered_ids()
+            report=report_type,
+            format=frmt,
+            filter_by=fltr
         )
 
     def _update_filter_state(self):
@@ -164,3 +173,36 @@ class CheckList(QWidget):
     def _set_all(self, state: Qt.CheckState) -> None:
         for row in range(self.list.count()):
             self.list.item(row).setCheckState(state)
+
+class SelectPerson(QDialog):
+    def __init__(self, db: Database, parent: QWidget | None = None):
+        """
+        Launch a Modal Dialog box to select a person
+        """
+        super().__init__(parent)
+
+        self.setWindowTitle("Välj person")
+        # --- Input fields ---
+        self.person = QComboBox()
+        form = QFormLayout()
+        form.addRow("Person", self.person)
+
+        # --- OK / Exit-buttons ---
+        buttons = QDialogButtonBox()
+        buttons.addButton("Ok", QDialogButtonBox.ButtonRole.AcceptRole)
+        buttons.addButton("Avbryt", QDialogButtonBox.ButtonRole.RejectRole)
+        buttons.accepted.connect(self.accept)  # Spara-button pushed
+        buttons.rejected.connect(self.reject)  # Avbryt-button pushed
+
+        layout = QVBoxLayout()
+        layout.addLayout(form)
+        layout.addWidget(buttons)
+        self.setLayout(layout)
+
+        for p in personal.get_personal_list(db):
+            self.person.addItem(p.name, p.id)
+
+    def get_value(self) -> int | None:
+        if self.exec():
+            return self.person.currentData()
+        return None  # None = användaren avbröt

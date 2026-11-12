@@ -4,15 +4,17 @@ from PySide6.QtWidgets import (
 )
 
 from database.connection import Database
-from database.crud import kompetenser
+from database.crud import personal_kompetens
 from entities.kompetenser import PersonalKompetenserView, PersonalKompetens
+from gui.models.signals import DataEvents
 from gui.views.utils import spara_avbryt_buttons
 
 
 class CompetencyDialog(QDialog):
-    def __init__(self, db: Database, competency: PersonalKompetenserView):
+    def __init__(self, db: Database, competency: PersonalKompetenserView, event_hander:DataEvents):
         super().__init__()
         self._db = db
+        self._events = event_hander
         self._competency = competency
         # If kompetens_id is None this is an insert new, else it's update
         self._create = True if self._competency.kompetens_id is None else False
@@ -72,4 +74,5 @@ class CompetencyDialog(QDialog):
             kompetenser.personal_kompentens_insert(self._db, competency)  # ny
         else:
             kompetenser.personal_kompentens_update(self._db, self._competency.kompetens_id, competency)  # redigera
+        self._events.personal_kompetens_changed.emit()
         self.accept()  # stäng dialogen med "sparad"

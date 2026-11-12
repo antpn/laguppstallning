@@ -3,27 +3,32 @@ from PySide6.QtWidgets import QDialog, QWidget, QLineEdit, QComboBox, QGridLayou
     QPushButton, QMessageBox, QSizePolicy
 
 from database.connection import Database
-from database.crud import personal, grader, priobefattningar, kompetenser, personal_kommentar
-from database.crud.kassunlista import get_position_list
+from database.crud import personal, grader, priobefattningar, personal_kompetens, personal_kommentar, underenheter, \
+    plutonsbefattningar_personal
+from database.crud.platser_kassun import get_position_list
 from entities.kommentar import PersonalKommentar
 from entities.kompetenser import PersonalKompetenserView
-from entities.person import Person
+from entities.person import Person, PersonTable
 from gui.models.comments_person import CommentsPersonModel
 from gui.models.kompetenser_person import KompetenserPersonModel
+from gui.models.signals import DataEvents
 from gui.views.modals.comment import CommentDialog
 from gui.views.modals.competency import CompetencyDialog
 from gui.views.utils import clean_text, BaseTable, ja_nej_msg_box, spara_avbryt_buttons
 
 
 class PersonalDialog(QDialog):
-    def __init__(self, db:Database, person_id:int | None):
+    """
+    Main dialog containing a detail edit view and a view containing two tables. One for competency and one for comments.
+    """
+    def __init__(self, db:Database, event_handler:DataEvents, person_id:int | None):
         super().__init__()
 
         self._db = db
 
         # Varje sektion är sin egen widget – huvudfönstret ser bara dem
-        self.section1 = PersonDetails(db, person_id)
-        self.section2 = PersonalRelations(db, person_id)
+        self.section1 = PersonDetails(db, person_id, event_handler)
+        self.section2 = PersonalRelations(db, person_id, event_handler)
         # --- OK / Exit-buttons ---
         buttons = spara_avbryt_buttons()
 
@@ -40,7 +45,7 @@ class PersonalDialog(QDialog):
 
         self.setLayout(layout)
 
-        buttons.accepted.connect(self._on_accept)  # Spara-button pushed
+        buttons.accepted.connect(self.accept)  # Spara-button pushed
         buttons.rejected.connect(self.reject)  # Avbryt-button pushed
 
     def get_value(self) -> int | None:
@@ -52,15 +57,13 @@ class PersonalDialog(QDialog):
             return self.section1.save_person()
         return None  # None = användaren avbröt
 
-    def _on_accept(self):
-        self.accept()
-
 
 class PersonDetails(QWidget):
 
-    def __init__(self, db: Database, person_id:int | None):
+    def __init__(self, db: Database, person_id:int | None, event_handler:DataEvents):
         super().__init__()
         self._db = db
+        self._event_handler = event_handler
         self.current_person_id = person_id
         self._vpn_kommentar: str | None = None # Storage for data that will not be edited
         self._vpn_inventerat: str | None = None # Storage for data that will not be edited
@@ -80,6 +83,7 @@ class PersonDetails(QWidget):
         self.position = QComboBox()
         self.position_sice = QLineEdit()
         self.workplace = QLineEdit()
+        self.platoon_position = QComboBox()
 
         self.vpn_nr = QLineEdit()
         self.rp_id = QLineEdit()
@@ -111,7 +115,7 @@ class PersonDetails(QWidget):
         grid.addWidget(QLabel("Adress"), 2, 4, 1, 1)
         grid.addWidget(self.address, 2, 5, 1, 5)
 
-        grid.addWidget(QLabel("Befattning"), 3, 0, 1, 1)
+        grid.addWidget(QLabel("Befattning PRIO"), 3, 0, 1, 1)
         grid.addWidget(self.position, 3, 1, 1, 1)
         grid.addWidget(QLabel("Sedan"), 3, 2, 1, 1)
         grid.addWidget(self.position_sice, 3, 3, 1, 1)
@@ -119,6 +123,9 @@ class PersonDetails(QWidget):
         grid.addWidget(self.postal_code, 3, 5, 1, 1)
         grid.addWidget(QLabel("Postort"), 3, 6, 1, 1)
         grid.addWidget(self.city, 3, 7, 1, 3)
+
+        grid.addWidget(QLabel('Befattning pluton'), 4,0,1,1)
+        grid.addWidget(self.platoon_position, 4,1,1,2)
 
         grid.addWidget(QLabel("Arbetsplats"), 4, 4, 1, 1)
         grid.addWidget(self.workplace, 4, 5, 1, 5)
@@ -138,7 +145,12 @@ class PersonDetails(QWidget):
 
         self.update_grader_list()
         self.update_befattning_list()
+        self.update_platoon_position_list()
         self.update_vpn_position_list()
+
+        self._event_handler.personal_changed.connect(self.load_person)
+        self._event_handler.priobefattningar_changed.connect(self.update_befattning_list)
+        self._event_handler.platser_kassun_changed.connect(self.update_vpn_position_list)
 
         self.load_person()
 
@@ -182,6 +194,9 @@ class PersonDetails(QWidget):
         self.position_sice.setText(str(person.i_befattning_sedan) or "")
         self.workplace.setText(person.arbete or "")
 
+        platoon_position_idx = self.platoon_position.findData(person.befattning_plut_id)
+        self.platoon_position.setCurrentIndex(platoon_position_idx)
+
         self.vpn_nr.setText(person.vpn_nr or "")
         self.rp_id.setText(person.vpn_rodpunkt or "")
         self.vpn_lock.setText(person.vpn_las or "")
@@ -211,9 +226,15 @@ class PersonDetails(QWidget):
         for p in get_position_list(db=self._db):
             self.vpn_position.addItem(p.position, p.id)
 
+    def update_platoon_position_list(self):
+        self.platoon_position.clear()
+        self.platoon_position.addItem("", None)
+        for b in plutonsbefattningar_personal.select_unit_position(self._db):
+            self.platoon_position.addItem(b.item, b.id)
 
-    def save_person(self) -> int:
-        person = Person(
+
+    def save_person(self):
+        person = PersonTable(
             id=self.current_person_id,
             fodelsedatum=clean_text(self.birth_date.text()),
             fornamn=clean_text(self.first_name.text()),
@@ -244,6 +265,7 @@ class PersonDetails(QWidget):
             personal.update(self._db, person)
             return_id = self.current_person_id
 
+        self._event_handler.personal_changed.emit()
         return return_id
 
 
@@ -271,12 +293,13 @@ class PersonDetails(QWidget):
 
 
 class PersonalRelations(QWidget):
-    def __init__(self, db: Database, person_id: int | None):
+    def __init__(self, db: Database, person_id: int | None, event_handler:DataEvents):
         super().__init__()
         self._db = db
+        self._event_handler = event_handler
         self._current_person_id = person_id
-        self.comp_model = KompetenserPersonModel(self._db)
-        self.comment_model = CommentsPersonModel(self._db)
+        self.comp_model = KompetenserPersonModel(self._db, self._event_handler, person_id)
+        self.comment_model = CommentsPersonModel(self._db, self._event_handler, person_id)
 
         # --- Vänster: kompetenser ---
         comp_column = QVBoxLayout()
@@ -326,8 +349,8 @@ class PersonalRelations(QWidget):
         layout.addLayout(comment_column)
         self.setLayout(layout)
 
-        self.comp_model.refresh(self._current_person_id)
-        self.comment_model.refresh(self._current_person_id)
+        self.comp_model.refresh()
+        self.comment_model.refresh()
 
 
     def selected_comp(self) -> PersonalKompetenserView:
@@ -340,17 +363,13 @@ class PersonalRelations(QWidget):
         new_comp = PersonalKompetenserView(
             personal_id=self._current_person_id
         )
-        dialog = CompetencyDialog(self._db, new_comp)
-        if dialog.exec():  # True om användaren tryckte OK
-            self.comp_model.refresh(self._current_person_id)  # ladda om listan
+        CompetencyDialog(self._db, new_comp, self._event_handler)
 
     def edit_competency(self):
         selected_comp = self.selected_comp()
         if selected_comp is None:
             return
-        dialog = CompetencyDialog(self._db, selected_comp)
-        if dialog.exec():
-            self.comp_model.refresh(self._current_person_id)
+        CompetencyDialog(self._db, selected_comp, self._event_handler)
 
     def delete_competency(self):
         selected_comp = self.selected_comp()  # markerad kompetens (från BaseTable)
@@ -366,22 +385,19 @@ class PersonalRelations(QWidget):
 
         if msg_check_ok:
             kompetenser.personal_kompentens_delete(self._db, selected_comp)
-            self.comp_model.refresh(self._current_person_id)
+            self._event_handler.personal_kompetens_changed.emit()
 
     def add_comment(self):
         new_comment = PersonalKommentar(personal_id=self._current_person_id)
-        dialog = CommentDialog(self._db, new_comment)
-        if dialog.exec():  # True om användaren tryckte OK
-            self.comment_model.refresh(self._current_person_id)  # reload comment table
+        CommentDialog(self._db, new_comment, self._event_handler)
+
 
     def edit_comment(self):
         selected_comment = self.selected_comment()
         if selected_comment is None:
             return
 
-        dialog = CommentDialog(self._db, selected_comment)
-        if dialog.exec():
-            self.comment_model.refresh(self._current_person_id)
+        dialog = CommentDialog(self._db, selected_comment, self._event_handler)
 
 
     def delete_comment(self):
@@ -398,4 +414,4 @@ class PersonalRelations(QWidget):
 
         if msg_check_ok:
             personal_kommentar.delete_comment(self._db, selected_comment)
-            self.comment_model.refresh(self._current_person_id)
+            self._event_handler.personal_kommentar_changed.emit()

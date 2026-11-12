@@ -4,17 +4,19 @@ from typing import TypeVar, Generic, Any
 from PySide6.QtCore import QAbstractTableModel, QModelIndex, Qt
 
 from entities.entities import Entity
+from gui.models.signals import DataEvents
 
 T = TypeVar("T", bound=Entity)
 
 
 class BaseTableModel(QAbstractTableModel, Generic[T]):
-    def __init__(self):
+    def __init__(self, event_handler: DataEvents):
         super().__init__()
         # Vilka fält som visas som kolumner, och deras rubriker
         self._headers: list[str] = [] # Header names for the table
         self._fields: list[str] = []  # Corresponding names in the _data dataclass
         self._data: list[T] = []
+        self._event_handler = event_handler
 
     def rowCount(self, parent=QModelIndex()) -> int:
         return len(self._data)

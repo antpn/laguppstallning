@@ -1,9 +1,11 @@
-import datetime
 from typing import TypeVar, Generic, Any, NamedTuple, Generator
 
+from PySide6.QtGui import QValidator
 from PySide6.QtWidgets import QWidget, QVBoxLayout, QTableView, QAbstractItemView, QMessageBox, QDialogButtonBox, \
-    QListWidget, QHBoxLayout, QListWidgetItem, QBoxLayout, QPushButton, QDialog, QLineEdit, QFormLayout, QDateEdit
-from PySide6.QtCore import QSortFilterProxyModel, Qt, QItemSelectionModel, Signal, QModelIndex, QSignalBlocker, QDate
+    QListWidget, QHBoxLayout, QListWidgetItem, QBoxLayout, QPushButton, QDialog, QLineEdit, QFormLayout, QDateEdit, \
+    QHeaderView
+from PySide6.QtCore import QSortFilterProxyModel, Qt, QItemSelectionModel, Signal, QModelIndex, QSignalBlocker, QDate, \
+    QByteArray
 
 from entities.entities import Entity
 from gui.models.utils import BaseTableModel
@@ -29,11 +31,11 @@ class BaseTable(QWidget, Generic[T, M]):
         super().__init__()
         self.model: M = model
 
-        # Proxy runt modellen
+        # Proxy round the model. Enables filtering
         self.proxy = QSortFilterProxyModel()
         self.proxy.setSourceModel(self.model)
 
-        # Tabellvyn med gemensamt utseende
+        # The main table view
         self.table = QTableView()
         self.table.setModel(self.proxy)
         self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
@@ -42,11 +44,20 @@ class BaseTable(QWidget, Generic[T, M]):
         self.table.setAlternatingRowColors(True)
         self.table.verticalHeader().setVisible(False)
 
-        # Sortering (trestegscykel)
+        # Column width
+        header = self.table.horizontalHeader()
+        header.setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
+        header.setStretchLastSection(True)
+        header.setResizeContentsPrecision(50) # Measure the 200 first rows
+
+        self._columns_fitted = False
+        self.model.modelReset.connect(self._fit_columns_once)
+        self._fit_columns_once()
+
+        # Sorting
         self.table.setSortingEnabled(False)
         self._sort_column = -1
         self._sort_state = 0
-        header = self.table.horizontalHeader()
         header.setSortIndicatorShown(False)
         header.sectionClicked.connect(self._on_header_clicked)
 
@@ -54,6 +65,14 @@ class BaseTable(QWidget, Generic[T, M]):
         self._layout = QVBoxLayout()
         self._layout.addWidget(self.table)
         self.setLayout(self._layout)
+
+        # Filter
+        self.search = QLineEdit()
+        self.search.setPlaceholderText("Filtrera...")
+        self.proxy.setFilterKeyColumn(-1)  # -1 = filtrera över alla kolumner
+        self.proxy.setFilterCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
+        self.search.textChanged.connect(self.proxy.setFilterFixedString)
+        self._layout.insertWidget(0, self.search)  # lägg överst, ovanför tabellen
 
     # --- Sortering, identisk för alla tabeller ---
     def _on_header_clicked(self, column: int):
@@ -78,6 +97,22 @@ class BaseTable(QWidget, Generic[T, M]):
             self.proxy.sort(self._sort_column, Qt.SortOrder.DescendingOrder)
             header.setSortIndicator(self._sort_column, Qt.SortOrder.DescendingOrder)
 
+    def _fit_columns_once(self) -> None:
+        """Adjust the column width the first time there is data."""
+        if self._columns_fitted or self.model.rowCount() == 0:
+            return
+        self.table.resizeColumnsToContents()
+        self._columns_fitted = True
+
+    def save_header_state(self) -> QByteArray:
+        return self.table.horizontalHeader().saveState()
+
+    def restore_header_state(self, state: object) -> bool:
+        if isinstance(state, QByteArray) and self.table.horizontalHeader().restoreState(state):
+            self._columns_fitted = True  # User settings go before auto-fit
+            return True
+        return False
+
     # --- Bekvämlighet: hämta objektet på markerad rad ---
     def selected_object(self) -> T | None:
         indexes = self.table.selectionModel().selectedRows()
@@ -101,10 +136,12 @@ class BaseTable(QWidget, Generic[T, M]):
         row = 0
         for row in range(self.model.rowCount()):
             # Iterate all rows in the data model
-            p = self.model.value_at_row(row)
-            if p.__getattribute__(attr) == value:
+            if getattr(self.model.value_at_row(row), attr) == value:
                 # Break if the value matches the search for value. The row is found.
                 break
+        else:
+            self.table.clearSelection()
+            return # No match
 
         source_index = self.model.index(row, 0)
         proxy_index = self.proxy.mapFromSource(source_index)  # Translate to the proxy view
@@ -119,7 +156,6 @@ class BaseTable(QWidget, Generic[T, M]):
         )
         self.table.setCurrentIndex(proxy_index)
         self.table.scrollTo(proxy_index)  # Scroll th the selected row
-
 
 class OrderableList(QWidget):
     order_changed = Signal(int)
@@ -234,7 +270,6 @@ class OrderableList(QWidget):
             )
         return res
 
-
 def ja_nej_msg_box(parent: QWidget, title: str, message: str, icon=QMessageBox.Icon.NoIcon,
                    default: bool = False) -> bool:
     msg_box = QMessageBox(parent)
@@ -324,7 +359,7 @@ class MoveAddItemsButtons(QBoxLayout):
 
 class NewEditDialog(QDialog):
     def __init__(self, variable: str, default: str | None = None,
-                 parent: QWidget | None = None):
+                 parent: QWidget | None = None, validator:QValidator | None = None):
         """
         Launch a Modal Dialog box to edit or create a new item
         : variable: Name of the new item
@@ -337,6 +372,9 @@ class NewEditDialog(QDialog):
         # --- Input fields ---
         self.value = QLineEdit()
         self.value.setText(default or "")
+        if validator is not None:
+            self.value.setValidator(validator)
+
         form = QFormLayout()
         form.addRow(variable, self.value)
 

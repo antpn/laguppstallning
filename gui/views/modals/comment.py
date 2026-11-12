@@ -3,13 +3,15 @@ from PySide6.QtWidgets import QDialog, QLineEdit, QFormLayout, QVBoxLayout, QMes
 from database.connection import Database
 from database.crud import personal_kommentar
 from entities.kommentar import PersonalKommentar
+from gui.models.signals import DataEvents
 from gui.views.utils import spara_avbryt_buttons
 
 
 class CommentDialog(QDialog):
-    def __init__(self, db: Database, comment: PersonalKommentar):
+    def __init__(self, db: Database, comment: PersonalKommentar, event_hander:DataEvents):
         super().__init__()
         self._db = db
+        self._event = event_hander
         self._comment = comment
         # If comment is None this is an insert new, else it's update
         self._create = True if comment.id is None else False
@@ -53,4 +55,5 @@ class CommentDialog(QDialog):
             personal_kommentar.insert_comment(self._db, comment)
         else:
             personal_kommentar.update_comment(self._db, comment)
+        self._event.personal_kommentar_changed.emit()
         self.accept()

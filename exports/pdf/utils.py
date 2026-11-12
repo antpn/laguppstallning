@@ -1,4 +1,3 @@
-from dataclasses import asdict
 from datetime import date, datetime
 from typing import Generator
 from xml.sax.saxutils import escape
@@ -7,7 +6,7 @@ from reportlab.lib import colors
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.units import mm
 from reportlab.pdfbase.pdfmetrics import stringWidth
-from reportlab.platypus import TableStyle, Paragraph, KeepTogether, Table, Spacer
+from reportlab.platypus import TableStyle, Paragraph, KeepTogether, Table
 
 from entities.entities import Entity
 from exports.pdf.columns import ColumnSpec

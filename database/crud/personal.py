@@ -2,22 +2,46 @@ from dataclasses import asdict
 from datetime import date
 
 from database.connection import Database
+from database.crud import personal_kommentar, personal_kompetens
 from database.utils import run_query, generate_insert, generate_update, get_query, parse_filter_with_none
-from entities.person import Person, PersonInCombobox, PersonalWeapons, PersonalListPDF
+from entities.person import Person, PersonInCombobox, PersonalWeapons, PersonalListPDF, PersonForPdf, PersonTable
 
+PERSON_QUERY = """ 
+    SELECT 
+        p.*, 
+        bp.id AS befattning_plut_id,
+        u.enhet AS enhet,
+        b.befattning AS befattning_plut_name,
+        b.befattning AS befattning_prio_name,
+        g.grad AS grad_name
+    FROM personal AS p
+    LEFT JOIN plutonsbefattningar_personal AS bp ON bp.personal_id = p.id
+    LEFT JOIN underenheter AS u ON u.id = bp.enhet
+    LEFT JOIN plutonsbefattningar AS b ON b.id = bp.befattning_id
+    LEFT JOIN grader AS g ON p.grad = g.id
+"""
 
 def get_person(db: Database, person_id: int) -> Person:
-    sql = "SELECT * FROM personal WHERE id = ?"
+    sql = PERSON_QUERY + " \n WHERE p.id = ?"
+
     res = get_query(db=db, sql=sql, params=(person_id,))
     return Person(**res[0])
 
-def insert(db: Database, person: Person):
+def select_persons(db: Database) -> list[Person]:
+    sql = PERSON_QUERY + " \n ORDER BY u.sorteringsordning NULLS LAST, bp.sorteringsordning NULLS LAST"
+
+    res = get_query(db=db, sql=sql)
+    return [Person(**r) for r in res]
+
+def insert(db: Database, person: PersonTable):
     sql, values = generate_insert(person, 'personal')
     return run_query(db, sql, values)
 
-def update(db: Database, person: Person):
+
+def update(db: Database, person: PersonTable):
     sql, values = generate_update(person, 'personal')
     return run_query(db, sql, values)
+
 
 def delete(db: Database, person_id: int):
     sql = "DELETE FROM personal WHERE id = ?"
@@ -36,7 +60,7 @@ def get_personal_list(db: Database) -> list[PersonInCombobox]:
     return [PersonInCombobox(**r) for r in res]
 
 
-def select_persons_in_prio_position(db: Database, prio_id:int) -> list[PersonInCombobox]:
+def select_persons_in_prio_position(db: Database, prio_id: int) -> list[PersonInCombobox]:
     """
     Get a list of all personal that have a specific prio position.
     :param db: A database connection
@@ -49,7 +73,7 @@ def select_persons_in_prio_position(db: Database, prio_id:int) -> list[PersonInC
     return [PersonInCombobox(**r) for r in res]
 
 
-def select_personal_not_in_prio_position(db: Database, prio_id:int):
+def select_personal_not_in_prio_position(db: Database, prio_id: int):
     """
     Get a list of all personal that not have a specific prio position.
     :param db: A database connection
@@ -63,25 +87,25 @@ def select_personal_not_in_prio_position(db: Database, prio_id:int):
     return [PersonInCombobox(**r) for r in res]
 
 
-def update_prio_position(db:Database, person_id:int, prio_id:int | None):
+def update_prio_position(db: Database, person_id: int, prio_id: int | None):
     sql = "UPDATE personal SET befattning_prio = ? WHERE id = ?"
     run_query(db, sql, (prio_id, person_id))
 
 
-def clear_prio_position(db:Database, prio_id:int):
+def clear_prio_position(db: Database, prio_id: int):
     sql = "UPDATE personal SET befattning_prio = NULL WHERE befattning_prio = ?"
-    run_query(db, sql, (prio_id, ))
+    run_query(db, sql, (prio_id,))
 
 
-def get_weapon_for_person(db:Database, person_id:int) -> PersonalWeapons:
-    sql =("SELECT id, vpn_placering, vpn_nr, vpn_rodpunkt, vpn_las, ksp_grg, vpn_kommentar, vpn_inventerat "
-          "FROM personal WHERE id = ?")
+def get_weapon_for_person(db: Database, person_id: int) -> PersonalWeapons:
+    sql = ("SELECT id, vpn_placering, vpn_nr, vpn_rodpunkt, vpn_las, ksp_grg, vpn_kommentar, vpn_inventerat "
+           "FROM personal WHERE id = ?")
     res = dict(get_query(db, sql, (person_id,))[0])
     res['vpn_inventerat'] = date.fromisoformat(res['vpn_inventerat']) if res['vpn_inventerat'] else None
     return PersonalWeapons(**res)
 
 
-def select_person_in_weapons_position(db:Database, weapons_position_id:int) -> int | None:
+def select_person_in_weapons_position(db: Database, weapons_position_id: int) -> int | None:
     sql = "SELECT id FROM personal WHERE vpn_placering = ?"
     res = get_query(db, sql, (weapons_position_id,))
     if len(res) == 0:
@@ -90,17 +114,17 @@ def select_person_in_weapons_position(db:Database, weapons_position_id:int) -> i
         return int(res[0][0])
 
 
-def update_weapon_for_person(db:Database, weapons_data:PersonalWeapons):
+def update_weapon_for_person(db: Database, weapons_data: PersonalWeapons):
     sql_clean = "UPDATE personal SET vpn_placering = NULL WHERE vpn_placering = :vpn_placering"
     sql_update = ("UPDATE personal SET "
-           "vpn_placering = :vpn_placering, "
-           "vpn_nr = :vpn_nr, "
-           "vpn_rodpunkt = :vpn_rodpunkt, "
-           "vpn_las = :vpn_las, "
-           "ksp_grg = :ksp_grg, "
-           "vpn_kommentar = :vpn_kommentar, "
-           "vpn_inventerat = :vpn_inventerat "
-           "WHERE id = :id")
+                  "vpn_placering = :vpn_placering, "
+                  "vpn_nr = :vpn_nr, "
+                  "vpn_rodpunkt = :vpn_rodpunkt, "
+                  "vpn_las = :vpn_las, "
+                  "ksp_grg = :ksp_grg, "
+                  "vpn_kommentar = :vpn_kommentar, "
+                  "vpn_inventerat = :vpn_inventerat "
+                  "WHERE id = :id")
 
     params = asdict(weapons_data)
 
@@ -116,9 +140,10 @@ def update_weapon_for_person(db:Database, weapons_data:PersonalWeapons):
     finally:
         conn.close()
 
-def get_personnel_for_pdf(db:Database, subunits_filter:list[int|None],
-                                order_by:str = None) -> list[PersonalListPDF]:
-    where_str, params = parse_filter_with_none('e.id', subunits_filter)
+
+def get_personnel_for_pdf(db: Database, subunits_filter: list[int | None] = [],
+                          extra_filter: str | None = None, order_by: str = None) -> list[PersonalListPDF]:
+    where_str, params = parse_filter_with_none('e.id', subunits_filter, extra_filter)
 
     order_by = '' if order_by is None else f'ORDER BY {order_by}'
 
@@ -135,7 +160,8 @@ def get_personnel_for_pdf(db:Database, subunits_filter:list[int|None],
 	fodelsedatum,
 	g.grad,
 	grad_sedan,
-	ppb.befattnings_id || ' ' || ppb.befattning AS prio_befattning,
+	ppb.befattnings_id, 
+	ppb.befattning AS prio_befattning,
 	i_befattning_sedan,
 	vpn_nr,
 	vpn_rodpunkt,
@@ -155,3 +181,11 @@ def get_personnel_for_pdf(db:Database, subunits_filter:list[int|None],
     res = get_query(db, sql, params)
 
     return [PersonalListPDF(**r) for r in res]
+
+
+def get_person_for_pdf(db: Database, person_id: int) -> PersonForPdf:
+    person_data = get_person(db, person_id)
+    comments = personal_kommentar.select_person(db, person_id)
+    competency = personal_kompetens.select_person(db, person_id)
+
+    return PersonForPdf(**asdict(person_data),kompetenser=competency, kommentarer=comments)

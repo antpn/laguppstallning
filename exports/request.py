@@ -55,4 +55,4 @@ REPORTS_FILTERED_BY_UNIT=[ReportType.CALL_LIST, ReportType.PERSONNEL,  ReportTyp
 class ExportRequest:
     report: ReportType
     format: ExportFormat
-    filter_by: list[int]
+    filter_by: list[int] | int

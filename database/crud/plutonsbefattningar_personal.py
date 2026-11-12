@@ -1,14 +1,31 @@
 from database.connection import Database
 from database.utils import get_query, run_query
-from entities.plutonsbefattningar import PersonalBefattningarView, PositionsAndId
-from gui.views.utils import NewPositions
+from entities.plutonsbefattningar import PlutonsBefattningarPersonal, PositionsAndId
+from gui.views.utils import NewPositions, OrderedItem
 
 
-def select_personal_befattningar_view(db: Database) -> list[PersonalBefattningarView]:
-    sql = "SELECT * FROM personal_befattningar_view"
+def select_personal_befattningar_view(db: Database) -> list[PlutonsBefattningarPersonal]:
+    sql = """
+    SELECT 
+        pl_bef.id,
+        pl_bef.enhet AS 'enhet_id',
+        underenheter.enhet AS 'enhet',
+        pl_bef.befattning_id,
+        bef.befattning AS 'befattning',
+        pl_bef.personal_id,
+        p.efternamn || ' ' || p.fornamn AS 'namn',
+        pl_bef.sorteringsordning
+    FROM plutonsbefattningar_personal AS pl_bef
+    LEFT JOIN underenheter ON underenheter.id = pl_bef.enhet
+    LEFT JOIN plutonsbefattningar AS bef ON bef.id = pl_bef.befattning_id
+    FULL JOIN personal AS p ON p.id = pl_bef.personal_id
+    LEFT JOIN priobefattningar AS prio ON prio.id = p.befattning_prio
+    WHERE pl_bef.id IS NOT NULL
+    ORDER BY underenheter.sorteringsordning NULLS LAST, pl_bef.sorteringsordning NULLS LAST
+    """
     res = get_query(db=db, sql=sql)
 
-    return [PersonalBefattningarView(**dict(r)) for r in res]
+    return [PlutonsBefattningarPersonal(**dict(r)) for r in res]
 
 
 def select_positions_in_unit(db: Database, unit_id: int) -> list[PositionsAndId]:
@@ -21,12 +38,6 @@ def select_positions_in_unit(db: Database, unit_id: int) -> list[PositionsAndId]
     res = get_query(db=db, sql=sql, params=(unit_id,))
 
     return [PositionsAndId(**dict(r)) for r in res]
-
-
-def delete_position(db: Database, position_id: int):
-    sql = "DELETE FROM personal_befattningar WHERE position_id = ?"
-
-    run_query(db, sql, (position_id,))
 
 
 def update_sort_order(db: Database, new_positions: list[NewPositions]):
@@ -49,13 +60,6 @@ def update_sort_order(db: Database, new_positions: list[NewPositions]):
         raise e
     finally:
         conn.close()
-
-
-def select_available_positions(db: Database) -> list[PositionsAndId]:
-    sql = "SELECT * FROM plutonsbefattningar ORDER BY befattning"
-    res = get_query(db=db, sql=sql)
-
-    return [PositionsAndId(**dict(r)) for r in res]
 
 
 def insert_position_to_unit(db: Database, position_id: int, unit_id: int) -> int:
@@ -117,45 +121,6 @@ def remove_position_from_unit(db: Database, position_id: int) -> int:
 
     return res
 
-
-def insert_position(db: Database, position: str) -> int:
-    """
-    Insert a new position in the plutonsbefattningar table.
-    :param db: A database connection
-    :param position: The new position to add
-    :return: The id of the position in the plutonsbefattningar table
-    """
-
-    sql = 'INSERT INTO plutonsbefattningar (befattning) VALUES (?)'
-    params = (position,)
-    new_id = run_query(db=db, sql=sql, params=params)
-
-    return new_id
-
-def update_position(db: Database, position_id: int, position: str):
-    """
-    Update a position in the plutonsbefattningar table.
-    :param db: A database connection
-    :param position_id: The id of the position to update
-    :param position: The new position name
-    :return: None
-    """
-    sql = 'UPDATE plutonsbefattningar SET befattning = ? WHERE id = ?'
-    params = (position, position_id)
-    run_query(db=db, sql=sql, params=params)
-
-def delete_avail_position(db: Database, position_id: int):
-    """
-    Delete a position in the plutonsbefattningar table.
-    :param db: A database connection
-    :param position_id: The id of the position to delete
-    :return: None
-    """
-    sql = 'DELETE FROM plutonsbefattningar WHERE id = ?'
-    params = (position_id,)
-    run_query(db=db, sql=sql, params=params)
-
-
 def get_person_in_position(db: Database, position_id: int) -> int | None:
     """
     Get the person id for a position in the plutonsbefattningar_personal table.
@@ -208,3 +173,14 @@ def update_person_in_position(db: Database, person_id: int, befattning_id: int):
         raise e
     finally:
         conn.close()
+
+def select_unit_position(db: Database) -> list[OrderedItem]:
+    sql = """
+        SELECT pb.id, u.enhet || ' - ' || b.befattning 
+        FROM plutonsbefattningar_personal AS pb 
+        LEFT JOIN plutonsbefattningar AS b ON pb.befattning_id = b.id
+        LEFT JOIN underenheter AS u ON u.id = pb.enhet
+        ORDER BY u.sorteringsordning, pb.sorteringsordning 
+        """
+    res = get_query(db=db, sql=sql)
+    return [OrderedItem(item=r[1], id=r[0]) for r in res]

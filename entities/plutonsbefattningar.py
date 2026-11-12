@@ -4,7 +4,7 @@ from entities.entities import Entity
 
 
 @dataclass
-class PersonalBefattningarView(Entity):
+class PlutonsBefattningarPersonal(Entity):
     id: int
     enhet_id: int
     enhet: str

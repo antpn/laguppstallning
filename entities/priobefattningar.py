@@ -13,3 +13,13 @@ class Priobefattningar(Entity):
 class PositionsInComboBox(Entity):
     id: int
     position: str
+
+@dataclass
+class PriobefattningarPersonal(Entity):
+    id: int
+    befattnings_id: int
+    prio_befattning: str
+    fodelsedatum: str | None
+    namn: str | None
+    i_befattning_sedan: int | None
+    plut_befattning: str | None

@@ -9,7 +9,10 @@ class VpnPositionsInCombobox(Entity):
     position: str
 
 @dataclass
-class KassunlistaView(Entity):
+class KassunlistaPersonal(Entity):
+    """
+    Referencing "omr_kassun", "platser_kassun" and "personal" in DB
+    """
     id: int
     omrade: str
     placering: int

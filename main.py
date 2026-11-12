@@ -1,13 +1,25 @@
 import sys
+
 from PySide6.QtWidgets import QApplication
 
-from database.connection import Database
+from gui.models.signals import DataEvents
+from gui.service.database.database import get_db
 from gui.views.main_window import MainWindow
 
-db = Database("C:\\Users\\anton\\Documents\\laguppställning.sqlite")
 
-if __name__ == "__main__":
+def main():
     app = QApplication(sys.argv)
-    window = MainWindow(db)
+    app.setOrganizationName("Laguppstallning")
+    app.setApplicationName("Laguppstallning")
+
+    db = get_db()
+    if db is None:
+        sys.exit(0)
+
+    events = DataEvents()
+    window = MainWindow(db, events)
     window.show()
     sys.exit(app.exec())
+
+if __name__ == "__main__":
+    main()

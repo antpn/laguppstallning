@@ -2,10 +2,12 @@ from dataclasses import dataclass
 from datetime import date
 
 from entities.entities import Entity
+from entities.kommentar import PersonalKommentar
+from entities.kompetenser import PersonalKompetenserView
 
 
 @dataclass
-class Person(Entity):
+class PersonTable(Entity):
     id: int
     fodelsedatum: str | None
     fornamn: str | None
@@ -31,6 +33,15 @@ class Person(Entity):
 
 
 @dataclass
+class Person(PersonTable):
+    befattning_prio_name: str | None
+    befattning_plut_id: int | None
+    befattning_plut_name: str | None
+    grad_name: str | None
+    enhet: str | None
+
+
+@dataclass
 class PersonalShortView(Entity):
     id: int
     enhet: str | None
@@ -42,7 +53,7 @@ class PersonalShortView(Entity):
     tel2: str | None
     adress: str | None
     postnummer: str | None
-    postort:str | None
+    postort: str | None
     arbete: str | None
     befattning: str | None
     prio_befattning: str | None
@@ -50,10 +61,12 @@ class PersonalShortView(Entity):
     grad: str | None
     grad_sedan: int | None
 
+
 @dataclass
 class PersonInCombobox(Entity):
     id: int
     name: str
+
 
 @dataclass
 class PersonalWeapons(Entity):
@@ -66,19 +79,21 @@ class PersonalWeapons(Entity):
     vpn_kommentar: str | None = None
     vpn_inventerat: date | None = None
 
+
 @dataclass
 class PersonalListPDF(Entity):
-    enhet:str | None
+    enhet: str | None
     befattning: str | None
-    namn:str | None
-    tel1:str | None
-    epost:str | None
-    adress:str | None
-    tel2:str | None
-    arbete:str | None
+    namn: str | None
+    tel1: str | None
+    epost: str | None
+    adress: str | None
+    tel2: str | None
+    arbete: str | None
     fodelsedatum: str | None
     grad: str | None
     grad_sedan: int | None
+    befattnings_id: int | None
     prio_befattning: str | None
     i_befattning_sedan: int | None
     vpn_nr: str | None = None
@@ -87,3 +102,8 @@ class PersonalListPDF(Entity):
     ksp_grg: str | None = None
     vpn_kommentar: str | None = None
     vpn_inventerat: date | None = None
+
+@dataclass
+class PersonForPdf(Person):
+    kompetenser: list[PersonalKompetenserView]
+    kommentarer: list[PersonalKommentar]

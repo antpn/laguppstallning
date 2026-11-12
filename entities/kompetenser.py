@@ -20,3 +20,4 @@ class PersonalKompetenserView(PersonalKompetens):
 class Kompetens(Entity):
     id: int
     kompetens: str
+

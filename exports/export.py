@@ -1,14 +1,15 @@
 import os
-from dataclasses import dataclass
 from typing import NamedTuple, Callable
 
 from PySide6.QtWidgets import QMessageBox
 
 from database.connection import Database
-from database.crud import kassunlista
+from database.crud import misc, personal, platser_kassun
 from database.crud.personal import get_personnel_for_pdf
 from entities.entities import Entity
-from exports.pdf.export import render_weapons_report, render_call_list_report, render_personal_list_report
+from exports.pdf.export import render_weapons_report, render_call_list_report, render_personal_list_report, \
+    render_personal_prio_report, render_personal_weapons_report, render_positions_report, render_summary_report, \
+    render_person_report
 from exports.request import ExportRequest, ReportType, ExportFormat
 
 
@@ -32,16 +33,47 @@ EXPORT_PDF_FUNCTIONS = {
         filter_function=True,
         kwargs={"order_by": "namn NULLS LAST"}
     ),
-    ReportType.PERSONNEL_WEAPONS: None,
-    ReportType.POSITION_PRIO: None,
-    ReportType.POSITION_PLATOON: None,
+    ReportType.PERSONNEL_WEAPONS: ExportFunctions(
+        function=render_personal_weapons_report,
+        query=get_personnel_for_pdf,
+        filter_function=False,
+        kwargs={
+            "order_by": "namn NULLS LAST"
+        }
+    ),
+    ReportType.POSITION_PRIO:  ExportFunctions(
+        function=render_personal_prio_report,
+        query=get_personnel_for_pdf,
+        filter_function=False,
+        kwargs={
+            "order_by": "befattnings_id NULLS LAST, namn NULLS LAST",
+            "extra_filter": "befattnings_id IS NOT NULL"
+        }
+    ),
+    ReportType.POSITION_PLATOON: ExportFunctions(
+        function=render_positions_report,
+        query=get_personnel_for_pdf,
+        filter_function=False,
+        kwargs={
+            "order_by": "e.sorteringsordning NULLS LAST, pb.sorteringsordning NULLS LAST",
+            "extra_filter": "b.befattning IS NOT NULL"
+        }
+    ),
     ReportType.WEAPONS: ExportFunctions(
         function=render_weapons_report,
-        query=kassunlista.select_kassunlista_view,
+        query=platser_kassun.select_kassunlista_view,
         filter_function=False
     ),
-    ReportType.PERSON: None,
-    ReportType.SUMMARY: None,
+    ReportType.PERSON: ExportFunctions(
+        function=render_person_report,
+        query=personal.get_person_for_pdf,
+        filter_function=True
+    ),
+    ReportType.SUMMARY: ExportFunctions(
+        function=render_summary_report,
+        query=misc.select_summary,
+        filter_function=False
+    ),
 }
 
 EXPORT_EXCEL_FUNCTIONS = {
