@@ -23,7 +23,7 @@ def get_select_list(db:Database)->List[GradesInComboBox]:
 
 def insert_grade(db:Database, data: GradesTable) -> int:
     sql = ("INSERT INTO grader (forkortning, grad, sorteringsordning) "
-           "VALUES (:forkortning, :grad, (SELECT MAX(sorteringsordning) + 1 FROM grader))")
+           "VALUES (:forkortning, :grad, COALESCE((SELECT MAX(sorteringsordning) + 1 FROM grader), 1))")
     params = {
         'forkortning': data.forkortning,
         'grad': data.grad}

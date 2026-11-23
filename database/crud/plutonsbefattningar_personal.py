@@ -1,5 +1,7 @@
 from database.connection import Database
+from database.crud import underenheter, plutonsbefattning_type
 from database.utils import get_query, run_query
+from entities.misc import Pivot
 from entities.plutonsbefattningar import PlutonsBefattningarPersonal, PositionsAndId
 from gui.views.utils import NewPositions, OrderedItem
 
@@ -75,7 +77,7 @@ def insert_position_to_unit(db: Database, position_id: int, unit_id: int) -> int
     sql = ("INSERT INTO plutonsbefattningar_personal (enhet, befattning_id, sorteringsordning) "
            "VALUES ("
            ":unit, :position,"
-           "(SELECT MAX(sorteringsordning) + 1 FROM plutonsbefattningar_personal WHERE enhet = :unit))"
+           "COALESCE((SELECT MAX(sorteringsordning) + 1 FROM plutonsbefattningar_personal WHERE enhet = :unit), 1))"
            )
     params = {"unit": unit_id, "position": position_id}
 
@@ -121,6 +123,7 @@ def remove_position_from_unit(db: Database, position_id: int) -> int:
 
     return res
 
+
 def get_person_in_position(db: Database, position_id: int) -> int | None:
     """
     Get the person id for a position in the plutonsbefattningar_personal table.
@@ -151,10 +154,11 @@ def get_position_for_person(db: Database, person_id: int) -> PositionsAndId | No
 
     res = get_query(db=db, sql=sql, params=(person_id,))
     if len(res) > 0:
-        position = PositionsAndId(id = res[0][0], befattning = res[0][1])
+        position = PositionsAndId(id=res[0][0], befattning=res[0][1])
     else:
         position = None
     return position
+
 
 def update_person_in_position(db: Database, person_id: int, befattning_id: int):
     sql_clean = 'UPDATE plutonsbefattningar_personal SET personal_id = NULL WHERE personal_id = :person_id'
@@ -174,6 +178,7 @@ def update_person_in_position(db: Database, person_id: int, befattning_id: int):
     finally:
         conn.close()
 
+
 def select_unit_position(db: Database) -> list[OrderedItem]:
     sql = """
         SELECT pb.id, u.enhet || ' - ' || b.befattning 
@@ -184,3 +189,29 @@ def select_unit_position(db: Database) -> list[OrderedItem]:
         """
     res = get_query(db=db, sql=sql)
     return [OrderedItem(item=r[1], id=r[0]) for r in res]
+
+
+def get_summary(db: Database) -> Pivot:
+    rows = underenheter.select_all(db)
+    cols = plutonsbefattning_type.select_types(db)
+
+    n_sql = """
+        SELECT pb.enhet, b.type_id, COUNT(*)
+        FROM plutonsbefattningar_personal AS pb
+        LEFT JOIN plutonsbefattningar AS b ON b.id = pb.befattning_id
+        WHERE pb.enhet IS NOT NULL AND b.type_id IS NOT NULL AND personal_id IS NOT NULL
+        GROUP BY pb.enhet, b.type_id
+    """
+
+    n_res = get_query(db=db, sql=n_sql)
+
+    n = {(r_id, c_id): n for r_id, c_id, n in n_res}
+
+    return Pivot(
+        rows=[r.enhet for r in rows],
+        columns=[c.type for c in cols],
+        values=[
+            [n.get((r.id, c.id), 0) for c in cols]
+            for r in rows
+        ]
+    )

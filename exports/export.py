@@ -4,9 +4,10 @@ from typing import NamedTuple, Callable
 from PySide6.QtWidgets import QMessageBox
 
 from database.connection import Database
-from database.crud import misc, personal, platser_kassun
+from database.crud import personal, platser_kassun, plutonsbefattningar_personal
 from database.crud.personal import get_personnel_for_pdf
 from entities.entities import Entity
+from entities.person import Person
 from exports.pdf.export import render_weapons_report, render_call_list_report, render_personal_list_report, \
     render_personal_prio_report, render_personal_weapons_report, render_positions_report, render_summary_report, \
     render_person_report
@@ -15,8 +16,8 @@ from exports.request import ExportRequest, ReportType, ExportFormat
 
 
 class ExportFunctions(NamedTuple):
-    function: Callable[[str, list[Entity]], None]
-    query: Callable[[Database], list[Entity]] | Callable[[Database, list[int]], list[Entity]]
+    function: Callable[[str, list[Entity]], None] | Callable[[str, Person], None]
+    query: Callable[[Database], list[Entity]] | Callable[[Database, list[int]], list[Entity]] | Callable[[Database, int], Entity]
     filter_function: bool
     kwargs: dict = {}
 
@@ -71,7 +72,7 @@ EXPORT_PDF_FUNCTIONS = {
     ),
     ReportType.SUMMARY: ExportFunctions(
         function=render_summary_report,
-        query=misc.select_summary,
+        query=plutonsbefattningar_personal.get_summary,
         filter_function=False
     ),
 }

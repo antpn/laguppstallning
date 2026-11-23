@@ -41,7 +41,7 @@ def insert_area(db: Database, new_area:str) -> int:
     """
 
     sql = ("INSERT INTO omr_kassun (omrade, sorteringsordning) "
-           "VALUES (?, (SELECT MAX(sorteringsordning) + 1 FROM underenheter))")
+           "VALUES (?, COALESCE((SELECT MAX(sorteringsordning) + 1 FROM omr_kassun), 1))")
     new_id = run_query(db, sql, (new_area,))
     return new_id
 

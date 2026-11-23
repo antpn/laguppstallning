@@ -13,7 +13,7 @@ def select_all(db: Database) -> list[Subunits]:
 
 def insert_enhet(db: Database, new_unit:str) -> int:
     sql = ("INSERT INTO underenheter (enhet, sorteringsordning) "
-           "VALUES (?, (SELECT MAX(sorteringsordning) + 1 FROM underenheter))")
+           "VALUES (?, COALESCE((SELECT MAX(sorteringsordning) + 1 FROM underenheter), 1))")
     new_id = run_query(db, sql, (new_unit, ))
     return new_id
 

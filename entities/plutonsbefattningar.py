@@ -2,6 +2,11 @@ from dataclasses import dataclass
 
 from entities.entities import Entity
 
+@dataclass
+class Plutonsbefattningar(Entity):
+    id: int
+    befattning: str
+    type_id: int | None
 
 @dataclass
 class PlutonsBefattningarPersonal(Entity):

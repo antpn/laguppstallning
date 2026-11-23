@@ -15,6 +15,7 @@ HEADER_FONT_SIZE = 9
 CELL_FONT_SIZE = 9
 SIDE_MARGIN = 10 * mm
 TOP_BOTTOM_MARGIN = 20 * mm
+HEADER_FONT = "Helvetica-Bold"
 
 #TABLE SETTINGS
 HEADER_BG = colors.HexColor("#4a5a6a")
@@ -42,13 +43,13 @@ def _styles():
     }
 
 
-def _table_style() -> TableStyle:
+def table_style() -> TableStyle:
     """Gemensam stil för alla deltabeller."""
     return TableStyle([
         # Kolumnrubrikraden
         ("BACKGROUND", (0, 0), (-1, 0), HEADER_BG),
         ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
-        ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+        ("FONTNAME", (0, 0), (-1, 0), HEADER_FONT),
         ("FONTSIZE", (0, 0), (-1, 0), HEADER_FONT_SIZE),
         # Hela tabellen
         ("GRID", (0, 0), (-1, -1), 0.4, GRID_COLOR),
@@ -65,7 +66,7 @@ def _table_style() -> TableStyle:
 def _cell_paragraph(
         content: str | int | float | bool | datetime | date | None,
         cell_size: float,
-        truncate: bool = True
+        should_truncate: bool = True
 ) -> Paragraph:
     paragraph_style = _styles()['cell']
 
@@ -81,13 +82,13 @@ def _cell_paragraph(
     else:
         text = str(content)
 
-    if truncate:
-        text = _truncate(text, cell_size, paragraph_style)
+    if should_truncate:
+        text = truncate(text, cell_size, paragraph_style)
 
     return Paragraph(escape(text), paragraph_style)
 
 
-def _truncate(text: str, cell_size: float, paragraph_style: ParagraphStyle) -> str:
+def truncate(text: str, cell_size: float, paragraph_style: ParagraphStyle) -> str:
     """
     Truncate a string so it can fit within a table cell.
     :param text: The text to truncate.
@@ -151,7 +152,7 @@ def _build_table(rows: list[Entity], columns: list[ColumnSpec]) -> Table:
         data.append([_cell_paragraph(txt, wdt, tr) for txt, wdt, tr in _get_fields(r, columns)])
 
     table = Table(data, colWidths=[c.width for c in columns], repeatRows=1)
-    table.setStyle(_table_style())
+    table.setStyle(table_style())
 
     return table
 
@@ -164,3 +165,45 @@ def _group_table_block(header: str, group_rows: list[Entity], columns: list[Colu
         Paragraph(header, _styles()["group"]),
         table,
     ])
+
+def calc_column_width(total_width: float, requested_widths: list[float]) -> list[float]:
+    """
+    Calculate the allowed column width based on the total width. The longest columns will be shrunk til all columns fit.
+    :param total_width: The total allowed width to for all the columns.
+    :param requested_widths: The requested widths that the columns wants to have.
+    :return: A list of column widths where the longest are shrunk so that all fit.
+    """
+
+    def _shrink_cols(sorted_columns: list[tuple[int, float]], n_cols_to_shrink: int
+                     ) -> list[tuple[int, float]]:
+        # Check if we can shrink the longest columns with less than the second-longest column
+        if n_cols_to_shrink >= len(sorted_columns):
+            return list(enumerate([total_width/len(sorted_columns)] * len(sorted_columns)))
+        n_cols_index = n_cols_to_shrink * -1
+        second_longest = sorted_columns[n_cols_index - 1][1]
+        rest_of_col_length = sum([l for _, l in sorted_columns[:n_cols_index]])
+
+        if (rest_of_col_length + second_longest * n_cols_to_shrink) <= total_width:
+            available_width = total_width - rest_of_col_length
+            shrink_col_width = available_width / n_cols_to_shrink
+            return [(i, min(w, shrink_col_width)) for i, w in sorted_columns]
+        else:
+            return _shrink_cols(sorted_columns, n_cols_to_shrink + 1)
+
+    if total_width >= sum(requested_widths):
+        return requested_widths
+
+    # Add an index to the columns so we can put them back in the right order again
+    id_cols = list(enumerate(requested_widths))
+
+    # Then sort it by length
+    id_cols.sort(key=lambda x: x[1])
+
+    shrunk_columns = _shrink_cols(id_cols, 1)
+    shrunk_columns.sort()
+
+    return  [width for _, width in shrunk_columns]
+
+
+
+
