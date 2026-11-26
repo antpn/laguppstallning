@@ -1,0 +1,27 @@
+Larmlista: 
+	Kolumner: Befattning, Namn, telefon, mejl, adress, postnummer, postort, alt. tel, arbete
+	Kan filtreras på underenheter
+
+Personallista:
+	Kolumner: Namn, födelsedatum, grad, sedan, befattning pluton, befattning prio (nummer, befattning), sedan
+	Kan filtreras på underenheter
+	
+Pesonallista vapen:
+	Kolumner: Namn, födelsedatum, Vapennummer, RP, Vapenlås, KSP/GRG, Kommentar, Inventerat
+	
+Befattningslista PRIO:
+	Kolumner: PRIO nummer, befattning prio, födelsedatum, Namn, sedan, befattning pluton
+	
+Befattningslista pluton:
+	Kolumner: Befattning, födelsedatum, Namn, grad, sedan, befattning prio (nummer, befattning), sedan
+	Kan filtreras på underenheter
+	
+Sammanställning:
+	Kolumner: Antal, Plutonchefer, Signalistar, Hundförare, Gruppchefer, Soldater, Gruppsjukvårdare, (Reserv-)förare
+	
+Kassulista:
+	Kolumner: Placering, (plutonsbefattning), Namn, Vapennummer, RP, Vapenlås, KSP/GRG, Kommentar, Inventerat
+	
+Person:
+	All person-information
+	Lista med kompetenser, lista med kommentarer. 
