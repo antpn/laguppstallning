@@ -8,6 +8,7 @@ from database.crud import personal, platser_kassun, plutonsbefattningar_personal
 from database.crud.personal import get_personnel_for_pdf
 from entities.entities import Entity
 from entities.person import Person
+from exports.excel.export import render_call_list_excel
 from exports.pdf.export import render_weapons_report, render_call_list_report, render_personal_list_report, \
     render_personal_prio_report, render_personal_weapons_report, render_positions_report, render_summary_report, \
     render_person_report
@@ -78,7 +79,12 @@ EXPORT_PDF_FUNCTIONS = {
 }
 
 EXPORT_EXCEL_FUNCTIONS = {
-    ReportType.CALL_LIST: None,
+    ReportType.CALL_LIST:  ExportFunctions(
+        function=render_call_list_excel,
+        query=get_personnel_for_pdf,
+        filter_function=True,
+        kwargs={"order_by": "e.sorteringsordning NULLS LAST, pb.sorteringsordning NULLS LAST"}
+    ),
     ReportType.PERSONNEL: None,
     ReportType.PERSONNEL_WEAPONS: None,
     ReportType.POSITION_PRIO: None,

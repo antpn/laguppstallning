@@ -1,16 +1,6 @@
-from dataclasses import dataclass
-
 from reportlab.lib.units import mm
 
-
-@dataclass(frozen=True)
-class ColumnSpec:
-    field: str | list[str]
-    header: str
-    width: float
-    truncate: bool = True
-    separator = ' '
-
+from exports.utils import ColumnSpec
 
 WEAPONS_COLUMNS = [
     ColumnSpec(field='placering', header='Plac.', width=10 * mm),
