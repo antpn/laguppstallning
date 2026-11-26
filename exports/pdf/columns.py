@@ -73,15 +73,14 @@ PLATOON_COLUMNS = [
     ColumnSpec(field='i_befattning_sedan', header='Sedan', width=25 * mm),
 ]
 
-COLLECTION_COLUMNS = [
-    ColumnSpec(field='enhet', header='Enhet', width=12 * mm),
-    ColumnSpec(field='antal', header='Antal', width=9 * mm),
-    ColumnSpec(field='n_pc', header='Plutonchefer (2)', width=25 * mm),
-    ColumnSpec(field='n_sig', header='Signalister (2)', width=22 * mm),
-    ColumnSpec(field='n_dog', header='Hundförare (2)', width=22 * mm),
-    ColumnSpec(field='n_gc', header='Gruppchefer (8)', width=20 * mm),
-    ColumnSpec(field='n_sold', header='Soldater (16)', width=25 * mm),
-    ColumnSpec(field='n_med', header='Gruppsjukvårdare (4)', width=30 * mm),
-    ColumnSpec(field='n_driv', header='(Reserv-)Förare (8)', width=30 * mm),
+COMPETENCY_COLUMNS = [
+    ColumnSpec(field='kompetens', header='Kompetens', width=30 * mm),
+    ColumnSpec(field='year', header='År', width=10 * mm),
+    ColumnSpec(field='giltig', header='Giltig', width=12 * mm),
+    ColumnSpec(field='kommentar', header='Kommentar', width=35.8 * mm, truncate=False), # The Table is total 87.3
+]
 
+COMMENT_COLUMNS = [
+    ColumnSpec(field='datum', header='Datum', width=30 * mm),
+    ColumnSpec(field='kommentar', header='Kommentar', width=57.8 * mm, truncate=False), # The Table is total 87.3
 ]

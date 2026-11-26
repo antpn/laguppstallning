@@ -12,13 +12,19 @@ PERSON_QUERY = """
         bp.id AS befattning_plut_id,
         u.enhet AS enhet,
         b.befattning AS befattning_plut_name,
-        b.befattning AS befattning_prio_name,
-        g.grad AS grad_name
+		prio_b.befattnings_id AS befattnings_id_prio,
+        prio_b.befattning AS befattning_prio_name,
+        g.grad AS grad_name,
+        kp.placering AS vpn_placering_number,
+		ok.omrade AS vpn_omrade
     FROM personal AS p
     LEFT JOIN plutonsbefattningar_personal AS bp ON bp.personal_id = p.id
     LEFT JOIN underenheter AS u ON u.id = bp.enhet
     LEFT JOIN plutonsbefattningar AS b ON b.id = bp.befattning_id
     LEFT JOIN grader AS g ON p.grad = g.id
+	LEFT JOIN platser_kassun AS kp ON kp.id = p.vpn_placering
+	LEFT JOIN omr_kassun AS ok ON ok.id = kp.omr
+	LEFT JOIN priobefattningar AS prio_b ON prio_b.id = p.befattning_prio
 """
 
 def get_person(db: Database, person_id: int) -> Person:

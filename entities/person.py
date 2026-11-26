@@ -34,11 +34,14 @@ class PersonTable(Entity):
 
 @dataclass
 class Person(PersonTable):
+    befattnings_id_prio: int | None
     befattning_prio_name: str | None
     befattning_plut_id: int | None
     befattning_plut_name: str | None
     grad_name: str | None
     enhet: str | None
+    vpn_placering_number: int | None
+    vpn_omrade: str | None
 
 
 @dataclass

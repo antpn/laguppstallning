@@ -1,12 +1,15 @@
 from datetime import date, datetime
-from typing import Generator
+from functools import cache
+from typing import Generator, Any
 from xml.sax.saxutils import escape
 
 from reportlab.lib import colors
+from reportlab.lib.enums import TA_LEFT
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.units import mm
 from reportlab.pdfbase.pdfmetrics import stringWidth
-from reportlab.platypus import TableStyle, Paragraph, KeepTogether, Table
+from reportlab.pdfgen.canvas import Canvas
+from reportlab.platypus import TableStyle, Paragraph, KeepTogether, Table, Flowable, Spacer, SimpleDocTemplate
 
 from entities.entities import Entity
 from exports.pdf.columns import ColumnSpec
@@ -22,24 +25,56 @@ HEADER_BG = colors.HexColor("#4a5a6a")
 GRID_COLOR = colors.HexColor("#b0b0b0")
 ZEBRA = [colors.white, colors.HexColor("#f2f2f2")]
 
+#COLORS
+ACCENT = colors.HexColor("#2E5D4B")
+MUTED = colors.HexColor("#666666")
+RULE = colors.HexColor("#D0D5D2")
+
+#TABLE PADDING
 TOPPADDING = 2
 BOTTOMPADDING = 2
 LEFTPADDING = 2
 RIGHTPADDING = 2
 
+# --------------------------------------------------------------------------
+# Layout for personal report
+# SimpleDocTemplate adds a frame with 6pt padding inside the margins.
+# Whatever that is drawn on the canvas must take that into account.
+FRAME_PADDING = 6
+HEADER_H = 24 * mm      # Area on page one for the header
+GUTTER = 10 * mm        # Distance between the columns
+FIELD_GAP = 3.5 * mm    # Distance between posts
 
-def _styles():
-    """Textstilar för dokumentet."""
+# Table style without padding, used for layout tables that only holds position
+_NO_PADDING = [
+    ("VALIGN", (0, 0), (-1, -1), "TOP"),
+    ("LEFTPADDING", (0, 0), (-1, -1), 0),
+    ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+    ("TOPPADDING", (0, 0), (-1, -1), 0),
+    ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
+]
+# --------------------------------------------------------------------------
+
+@cache
+def styles() -> dict[str, ParagraphStyle]:
+    """Styles for the document"""
     base = getSampleStyleSheet()
+    normal = base["Normal"]
+    cell = ParagraphStyle("cell", parent=normal, fontSize=CELL_FONT_SIZE,
+                          leading=CELL_FONT_SIZE * 1.2)
     return {
-        "title": base["Title"],
-        "group": ParagraphStyle('heading', parent=base["Heading2"],
-                                leading=base["Heading2"].fontSize),  # grupprubriker
-        "meta": base["Normal"],
-        "cell": ParagraphStyle(
-            "cell", parent=base["Normal"],
-            fontSize=CELL_FONT_SIZE, leading=CELL_FONT_SIZE,
-        ),
+        "title": ParagraphStyle("title", parent=base["Title"], alignment=TA_LEFT),
+        "subtitle": ParagraphStyle("subtitle", parent=normal, fontSize=11,
+                                   leading=14, textColor=MUTED),
+        "group": ParagraphStyle("group", parent=base["Heading2"],
+                                textColor=ACCENT, spaceBefore=0),
+        "label": ParagraphStyle("label", parent=normal, fontName="Helvetica-Bold",
+                                fontSize=7.5, leading=9, textColor=MUTED),
+        "value": ParagraphStyle("value", parent=normal, fontSize=10, leading=13),
+        "meta": normal,
+        "cell": cell,
+        "cell_head": ParagraphStyle("cell_head", parent=cell,
+                                    fontName="Helvetica-Bold", textColor=colors.white),
     }
 
 
@@ -63,19 +98,83 @@ def table_style() -> TableStyle:
     ])
 
 
-def _cell_paragraph(
+def field(label: str, *lines: Any) -> list[Flowable]:
+    """One information post: one small header with one or more lines under.
+
+    Empty lines are skipped, so field("ADRESS", street, "") is one row.
+    """
+    st = styles()
+    present = [escape(str(v)) for v in lines if v is not None and v != ""]
+    value = "<br/>".join(present) or "–"
+    return [Paragraph(escape(label), st["label"]), Paragraph(value, st["value"])]
+
+
+def row(*fields: list[Flowable], width: float, item_start: None | list[float] = None) -> list[Flowable]:
+    """Several fields next to each-other in a row."""
+    n = len(fields)
+    if item_start is not None:
+        if not n == len(item_start):
+            raise RuntimeError('Number of fields does not match tne number of items in item_start')
+        if not item_start[0] == 0:
+            raise RuntimeError('The start position of the first field must be 0')
+        col_widths = [item_start[i] - item_start[i-1] for i in range(1, len(item_start))] + [width - item_start[-1]]
+    else:
+        col_widths = [width / n] * n
+
+
+    t = Table([list(fields)], colWidths=col_widths)
+    t.setStyle(TableStyle(_NO_PADDING + [
+        ("RIGHTPADDING", (0, 0), (-2, -1), 4 * mm),   # luft mellan posterna
+    ]))
+    return [t]
+
+def stack(*items: list[Flowable]) -> list[Flowable]:
+    """Add multiple instances of rows or fields under each-other"""
+    out: list[Flowable] = []
+    for item in items:
+        out.extend(item)
+        out.append(Spacer(0, FIELD_GAP))
+    return out[:-1]
+
+def column_width(total_width: float) -> float:
+    """The width of one of two columns in two_columns()."""
+    return (total_width - GUTTER) / 2
+
+def two_columns(left: list[Flowable], right: list[Flowable],
+                total_width: float, splittable: bool = False) -> Table:
+    """
+    Generate an outer table with one row and two cells, each cell is a column on the page
+
+    :param left: Data for the left column
+    :param right: Data for the right column
+    :param total_width: The total with of the columns in pt, spacing between columns included, page margins excluded
+    :param splittable: If the columns should be spilttable to the next page
+    :return: A Table with one row and two cells, each cell is a column on the page.
+    """
+
+    col_w = column_width(total_width)
+    t = Table([[left, right]], colWidths=[col_w + GUTTER, col_w],
+              splitInRow=1 if splittable else 0)
+    t.setStyle(TableStyle(_NO_PADDING + [
+        ("RIGHTPADDING", (0, 0), (0, 0), GUTTER),
+    ]))
+    return t
+
+def cell_paragraph(
         content: str | int | float | bool | datetime | date | None,
         cell_size: float,
         should_truncate: bool = True
 ) -> Paragraph:
-    paragraph_style = _styles()['cell']
+    paragraph_style = styles()['cell']
 
     if content is None:
         text = ""
     elif isinstance(content, bool):
         text = 'Ja' if content else 'Nej'
-    elif isinstance(content, (date, datetime)):
-        text = content.isoformat()
+    elif isinstance(content, datetime):
+        text = content.strftime("%Y-%m-%d %H:%M")
+    elif isinstance(content, date):
+        text = content.strftime("%Y-%m-%d")
     elif isinstance(content, (int, float)):
         text = str(round(content, 2))
         paragraph_style.alignment = 2
@@ -146,10 +245,10 @@ def _get_fields(data:Entity, columns:list[ColumnSpec]) -> Generator[tuple[str, f
             filed_data = [str(getattr(data, f)) if getattr(data, f) is not None else '' for f in col.field]
             yield col.separator.join(filed_data), col.width, col.truncate
 
-def _build_table(rows: list[Entity], columns: list[ColumnSpec]) -> Table:
+def build_table(rows: list[Entity], columns: list[ColumnSpec]) -> Table:
     data = [[c.header for c in columns]]
     for r in rows:
-        data.append([_cell_paragraph(txt, wdt, tr) for txt, wdt, tr in _get_fields(r, columns)])
+        data.append([cell_paragraph(txt, wdt, tr) for txt, wdt, tr in _get_fields(r, columns)])
 
     table = Table(data, colWidths=[c.width for c in columns], repeatRows=1)
     table.setStyle(table_style())
@@ -159,10 +258,10 @@ def _build_table(rows: list[Entity], columns: list[ColumnSpec]) -> Table:
 
 def _group_table_block(header: str, group_rows: list[Entity], columns: list[ColumnSpec]) -> KeepTogether:
     """Bygg rubrik + deltabell för EN enhet."""
-    table = _build_table(group_rows, columns)
+    table = build_table(group_rows, columns)
     header = 'Utan enhet' if header is None else header
     return KeepTogether([
-        Paragraph(header, _styles()["group"]),
+        Paragraph(header, styles()["group"]),
         table,
     ])
 
@@ -205,5 +304,39 @@ def calc_column_width(total_width: float, requested_widths: list[float]) -> list
     return  [width for _, width in shrunk_columns]
 
 
+def draw_header(canv: Canvas, doc: SimpleDocTemplate, title: str, subtitle: str = "") -> None:
+    """
+    Draw title and subtitle at the top of the first page.
 
+    The page story must start with Spacer(0, HEADER_H) to make room for the header.
+
+    :param canv: The page canvas
+    :param doc: Teh document
+    :param title: The title to draw
+    :param subtitle: The subtitle to draw
+    :return: Nothing it updates the canvas
+
+    """
+    st = styles()
+    x = doc.leftMargin + FRAME_PADDING
+    width = doc.width - 2 * FRAME_PADDING
+    top = doc.pagesize[1] - doc.topMargin - FRAME_PADDING
+
+    canv.saveState()
+    p = Paragraph(escape(title), st["title"])
+    _, h = p.wrapOn(canv, width, HEADER_H)
+    y = top - h
+    p.drawOn(canv, x, y)
+
+    if subtitle:
+        sub = Paragraph(escape(subtitle), st["subtitle"])
+        _, h = sub.wrapOn(canv, width, HEADER_H)
+        y -= h + 1 * mm
+        sub.drawOn(canv, x, y)
+
+    canv.setStrokeColor(ACCENT)
+    canv.setLineWidth(1)
+    y_rule = top - HEADER_H + 5 * mm
+    canv.line(x, y_rule, x + width, y_rule)
+    canv.restoreState()
 
