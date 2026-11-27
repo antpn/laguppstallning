@@ -18,7 +18,7 @@ def _parse_column_data(data:list[Entity], column:ColumnSpec) -> list[Any]:
     if not isinstance(column.field, list):
         return [getattr(d, column.field) for d in data]
     else:
-        return [column.separator.join([getattr(d, f) for f in column.field]) for d in data]
+        return [column.separator.join([str(getattr(d, f) or '') for f in column.field]) for d in data]
 
 
 def _add_column_data_to_worksheet(worksheet:Worksheet, index:int, column:ColumnSpec, data:list[Entity]) -> None:
