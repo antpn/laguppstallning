@@ -19,3 +19,14 @@ PERSONNEL_COLUMNS = [
     ColumnSpec(field=['befattnings_id', 'prio_befattning'], header='Befattning PRIO', width=35),
     ColumnSpec(field='i_befattning_sedan', header='Sedan', width=10),
 ]
+
+PERSONNEL_WEAPONS = [
+    ColumnSpec(field='namn', header='Namn', width=30),
+    ColumnSpec(field='fodelsedatum', header='Födelsedatum', width=15),
+    ColumnSpec(field='vpn_nr', header='Vapennr', width=20),
+    ColumnSpec(field='vpn_rodpunkt', header='RP+OR', width=30),
+    ColumnSpec(field='vpn_las', header='Vapenlås', width=20),
+    ColumnSpec(field='ksp_grg', header='Ksp/grg', width=15),
+    ColumnSpec(field='vpn_kommentar', header='Kommentar', width=30),
+    ColumnSpec(field='vpn_inventerat', header='Inventerat', width=15),
+]
