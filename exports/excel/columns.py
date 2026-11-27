@@ -30,3 +30,12 @@ PERSONNEL_WEAPONS = [
     ColumnSpec(field='vpn_kommentar', header='Kommentar', width=30),
     ColumnSpec(field='vpn_inventerat', header='Inventerat', width=15),
 ]
+
+PRIO_COLUMNS = [
+    ColumnSpec(field='befattnings_id', header='PRIO ID', width=20),
+    ColumnSpec(field='prio_befattning', header='Befattning PRIO', width=35),
+    ColumnSpec(field='fodelsedatum', header='Födelsedatum', width=20),
+    ColumnSpec(field='namn', header='Namn', width=30),
+    ColumnSpec(field='i_befattning_sedan', header='PRIO-befattning sedan', width=25),
+    ColumnSpec(field='befattning', header='Befattning', width=25)
+]
