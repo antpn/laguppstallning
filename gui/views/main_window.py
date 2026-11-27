@@ -20,10 +20,12 @@ from gui.views.utils import BaseTable
 
 ModelFactory = Callable[[], BaseTableModel]
 
+
 class ViewSpec(NamedTuple):
     id: str
     title: str
     model_factory: Callable[[], BaseTableModel]
+
 
 class MainWindow(QMainWindow):
     def __init__(self, db: Database, events: DataEvents):
@@ -78,7 +80,7 @@ class MainWindow(QMainWindow):
         if export is None: return
         print(export)
         path, _ = QFileDialog.getSaveFileName(self, *export.format.save_dialog_args())
-        if path is None: return
+        if path is None or path == '': return
         generate_export(path, export, self.db)
 
     def _show_settings_dialog(self):
