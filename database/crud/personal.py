@@ -88,7 +88,7 @@ def select_persons_in_prio_position(db: Database, prio_id: int) -> list[PersonIn
     return [PersonInCombobox(**r) for r in res]
 
 
-def select_personal_not_in_prio_position(db: Database, prio_id: int):
+def select_personal_not_in_prio_position(db: Database, prio_id: int) -> list[PersonInCombobox]:
     """
     Get a list of all personal that not have a specific prio position.
     :param db: A database connection

@@ -25,6 +25,7 @@ class PersonalDialog(QDialog):
         super().__init__()
 
         self._db = db
+        self._person_id = person_id
 
         # Varje sektion är sin egen widget – huvudfönstret ser bara dem
         self.section1 = PersonDetails(db, person_id, event_handler)
@@ -48,13 +49,21 @@ class PersonalDialog(QDialog):
         buttons.accepted.connect(self.accept)  # Spara-button pushed
         buttons.rejected.connect(self.reject)  # Avbryt-button pushed
 
+    def accept(self) -> None:
+        """Saves the person and closes the dialog, if succeeded."""
+        person_id = self.section1.save_person()
+        if person_id is None:
+            return  # Fail. The dialog remains opened
+        self._person_id = person_id
+        super().accept()
+
     def get_value(self) -> int | None:
         """
         Launches the dialog and waits for save.
         :return: The id for the edited or inserted person.
         """
         if self.exec():
-            return self.section1.save_person()
+            return self._person_id
         return None  # None = användaren avbröt
 
 
@@ -233,7 +242,7 @@ class PersonDetails(QWidget):
             self.platoon_position.addItem(b.item, b.id)
 
 
-    def save_person(self):
+    def save_person(self) -> int | None:
         person = PersonTable(
             id=self.current_person_id,
             fodelsedatum=clean_text(self.birth_date.text()),
@@ -259,6 +268,19 @@ class PersonDetails(QWidget):
             vpn_inventerat=self._vpn_inventerat
         )
 
+        prio_ok = self._check_prio_duplicate(person)
+
+        if not prio_ok:
+            _continue = ja_nej_msg_box(parent=self, title="För måna personer i befattning",
+                                       message="Det finns redan en person med denna PRIO-befattning. \n"
+                                               "Om du fortsätter kommer den personen att tappa sin befattning. \n"
+                                               "Vill du fortsätta?",
+                                       icon=QMessageBox.Icon.Warning)
+            if not _continue:
+                return
+            else:
+                personal.clear_prio_position(self._db, person.befattning_prio)
+
         if self.current_person_id is None:
             return_id = personal.insert(self._db, person)
         else:
@@ -268,6 +290,31 @@ class PersonDetails(QWidget):
         self._event_handler.personal_changed.emit()
         return return_id
 
+    def _check_prio_duplicate(self, person:PersonTable) -> bool:
+        """
+        Check if the person is savable or if the PRIO id already is taken and that only one is allowed.
+        :param person: The person data to check
+        :return: If the person is savable.
+        """
+        if person.befattning_prio is None:
+            return True
+
+        prio_data = priobefattningar.select_priobefattning(self._db, person.befattning_prio)
+
+        if prio_data is None or prio_data.flera_ok == 1:
+            return True
+
+        persons_with_position = personal.select_persons_in_prio_position(self._db, person.befattning_prio)
+
+        n_persons = 0
+        for p in persons_with_position:
+            if not p.id == person.id:
+                n_persons += 1
+
+        if n_persons > 0:
+            return False
+        else:
+            return True
 
     def _clear_all(self):
         self.current_person_id = None

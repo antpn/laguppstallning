@@ -54,7 +54,6 @@ class PersonalWindow(QWidget):
             return
         PersonalDialog(self._db, self._events, person.id).get_value()
 
-
     def _delete_person(self):
         person = self.personal_table.selected_object()
 

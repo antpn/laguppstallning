@@ -3,7 +3,7 @@ from PySide6.QtGui import QIntValidator
 from PySide6.QtWidgets import QWidget, QVBoxLayout, QLineEdit, QGroupBox, QDialog, QFormLayout, QCheckBox, QMessageBox
 
 from database.connection import Database
-from database.crud import priobefattningar
+from database.crud import priobefattningar, personal
 from entities.priobefattningar import Priobefattningar
 from gui.models.prio import PriobefattningarModel
 from gui.models.signals import DataEvents
@@ -39,6 +39,7 @@ class PrioSettingsView(QWidget):
         new_id = EditPrioDialog(self._db, self._event_handler, None, self).get_value()
         if new_id is not None:
             self.table.select_object(new_id)
+        self._event_handler.priobefattningar_changed.emit()
 
     def _edit_position(self):
         _id = self._validate_and_get_selected_id()
@@ -48,6 +49,7 @@ class PrioSettingsView(QWidget):
         edited_id = EditPrioDialog(self._db, self._event_handler, _id, self).get_value()
         if edited_id is not None:
             self.table.select_object(edited_id)
+        self._event_handler.priobefattningar_changed.emit()
 
     def _drop_position(self):
         _id = self._validate_and_get_selected_id()
@@ -136,28 +138,30 @@ class EditPrioDialog(QDialog):
         else:
             self.multiple_in_position.setChecked(True)
 
-    def _saved_button_clicked(self) -> int:
+    def _saved_button_clicked(self) -> int | None:
         position_data = self._get_data_entity()
 
         if position_data.id is None:
             return priobefattningar.insert_position(self._db, position_data)
         else:
+            if position_data.flera_ok == 0:
+                # Check if there is more than one person in that position, send a warning and clean up if so
+                if len(personal.select_persons_in_prio_position(self._db, self._position_id)) > 1:
+                    _continue = ja_nej_msg_box(parent=self, title="För måna personer i befattning",
+                                               message="Din ändring innebär att det bara får finnas maximalt en person "
+                                                       "i denna befattning. Alla personers kopplingar till denna "
+                                                       "befattning kommer tas bort om du fortsätter.\n"
+                                                       "Vill du fortsätta?",
+                                               icon=QMessageBox.Icon.Warning)
+                    if not _continue:
+                        return
+
+                    personal.clear_prio_position(self._db, self._position_id)
+
             priobefattningar.update_position(self._db, position_data)
+
             return self._position_id
 
-            # if position_data.flera_ok == 0:
-            #     # Check if there is more than one person in that position, send a warning and clean up if so
-            #     if len(self.person_list.data) > 1:
-            #         _continue = ja_nej_msg_box(parent=self, title="För måna personer i befattning",
-            #                                    message="Din ändring innebär att det bara får finnas maximalt en person "
-            #                                            "i denna befattning. Alla personers kopplingar till denna "
-            #                                            "befattning kommer tas bort om du fortsätter.\n"
-            #                                            "Vill du fortsätta?",
-            #                                    icon=QMessageBox.Icon.Warning)
-            #         if not _continue:
-            #             return
-            #
-            #         personal.clear_prio_position(self._db, self.prio_position.id)
 
     def _get_data_entity(self) -> Priobefattningar:
 
