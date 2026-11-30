@@ -9,7 +9,7 @@ from database.crud.personal import get_personnel_for_pdf
 from entities.entities import Entity
 from entities.person import Person
 from exports.excel.export import render_call_list_excel, render_personal_list_excel, render_personal_weapons_excel, \
-    render_personal_prio_excel
+    render_personal_prio_excel, render_positions_excel, render_weapons_excel, render_summary_excel, render_person_excel
 from exports.pdf.export import render_weapons_report, render_call_list_report, render_personal_list_report, \
     render_personal_prio_report, render_personal_weapons_report, render_positions_report, render_summary_report, \
     render_person_report
@@ -88,9 +88,9 @@ EXPORT_EXCEL_FUNCTIONS = {
     ),
     ReportType.PERSONNEL: ExportFunctions(
         function=render_personal_list_excel,
-        query=get_personnel_for_pdf,
+        query=personal.select_persons,
         filter_function=True,
-        kwargs={"order_by": "namn NULLS LAST"}
+        kwargs={"order_by": "efternamn NULLS LAST"}
     ),
     ReportType.PERSONNEL_WEAPONS: ExportFunctions(
         function=render_personal_weapons_excel,
@@ -109,10 +109,30 @@ EXPORT_EXCEL_FUNCTIONS = {
             "extra_filter": "befattnings_id IS NOT NULL"
         }
     ),
-    ReportType.POSITION_PLATOON: None,
-    ReportType.WEAPONS: None,
-    ReportType.PERSON: None,
-    ReportType.SUMMARY: None,
+    ReportType.POSITION_PLATOON: ExportFunctions(
+        function=render_positions_excel,
+        query=get_personnel_for_pdf,
+        filter_function=False,
+        kwargs={
+            "order_by": "e.sorteringsordning NULLS LAST, pb.sorteringsordning NULLS LAST",
+            "extra_filter": "b.befattning IS NOT NULL"
+        }
+    ),
+    ReportType.WEAPONS: ExportFunctions(
+        function=render_weapons_excel,
+        query=platser_kassun.select_kassunlista_view,
+        filter_function=False
+    ),
+    ReportType.PERSON: ExportFunctions(
+        function=render_person_excel,
+        query=personal.get_person_for_pdf,
+        filter_function=True
+    ),
+    ReportType.SUMMARY: ExportFunctions(
+        function=render_summary_excel,
+        query=plutonsbefattningar_personal.get_summary,
+        filter_function=False
+    ),
 }
 
 

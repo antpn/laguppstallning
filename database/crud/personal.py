@@ -33,10 +33,19 @@ def get_person(db: Database, person_id: int) -> Person:
     res = get_query(db=db, sql=sql, params=(person_id,))
     return Person(**res[0])
 
-def select_persons(db: Database) -> list[Person]:
-    sql = PERSON_QUERY + " \n ORDER BY u.sorteringsordning NULLS LAST, bp.sorteringsordning NULLS LAST"
+def select_persons(db: Database, subunits_filter: list[int | None] = [],
+                          extra_filter: str | None = None, order_by: str = None) -> list[Person]:
+    where_str, params = parse_filter_with_none('u.id', subunits_filter, extra_filter)
 
-    res = get_query(db=db, sql=sql)
+    if order_by is None:
+        order_by = " \n ORDER BY u.sorteringsordning NULLS LAST, bp.sorteringsordning NULLS LAST"
+    else:
+        order_by = f' \n ORDER BY {order_by}'
+
+    sql = PERSON_QUERY + where_str + order_by
+
+    res = get_query(db, sql, params)
+
     return [Person(**r) for r in res]
 
 def insert(db: Database, person: PersonTable):
