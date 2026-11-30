@@ -348,7 +348,7 @@ class PersonalRelations(QWidget):
         self.comp_model = KompetenserPersonModel(self._db, self._event_handler, person_id)
         self.comment_model = CommentsPersonModel(self._db, self._event_handler, person_id)
 
-        # --- Vänster: kompetenser ---
+        # --- Left: Competency ---
         comp_column = QVBoxLayout()
         comp_column.addWidget(QLabel("Kompetenser"))
 
@@ -364,12 +364,11 @@ class PersonalRelations(QWidget):
         comp_buttons.addWidget(self.btn_comp_delete)
         comp_column.addLayout(comp_buttons)
 
-        # Koppla kompetensknapparna (interna – egna widgets)
         self.btn_comp_add.clicked.connect(self.add_competency)
         self.btn_comp_edit.clicked.connect(self.edit_competency)
         self.btn_comp_delete.clicked.connect(self.delete_competency)
 
-        # --- Höger: kommentarer ---
+        # --- Right: Comments ---
         comment_column = QVBoxLayout()
         comment_column.addWidget(QLabel("Kommentarer"))
 
@@ -385,12 +384,12 @@ class PersonalRelations(QWidget):
         comment_buttons.addWidget(self.btn_comment_delete)
         comment_column.addLayout(comment_buttons)
 
-        # Koppla kompetensknapparna (interna – egna widgets)
+        # Connect comment buttons
         self.btn_comment_add.clicked.connect(self.add_comment)
         self.btn_comment_edit.clicked.connect(self.edit_comment)
         self.btn_comment_delete.clicked.connect(self.delete_comment)
 
-        # --- Sätt kolumnerna sida vid sida ---
+        # --- Place the columns side by side ---
         layout = QHBoxLayout()
         layout.addLayout(comp_column)
         layout.addLayout(comment_column)
@@ -400,26 +399,28 @@ class PersonalRelations(QWidget):
         self.comment_model.refresh()
 
 
-    def selected_comp(self) -> PersonalKompetenserView:
+    def _selected_comp(self) -> PersonalKompetenserView:
         return self.comp_table.selected_object()
 
-    def selected_comment(self) -> PersonalKommentar:
+    def _selected_comment(self) -> PersonalKommentar:
         return self.comment_table.selected_object()
 
     def add_competency(self):
         new_comp = PersonalKompetenserView(
             personal_id=self._current_person_id
         )
-        CompetencyDialog(self._db, new_comp, self._event_handler)
+        dialog=CompetencyDialog(self._db, new_comp, self._event_handler, parent=self)
+        dialog.exec()
 
     def edit_competency(self):
-        selected_comp = self.selected_comp()
+        selected_comp = self._selected_comp()
         if selected_comp is None:
             return
-        CompetencyDialog(self._db, selected_comp, self._event_handler)
+        dialog=CompetencyDialog(self._db, selected_comp, self._event_handler)
+        dialog.exec()
 
     def delete_competency(self):
-        selected_comp = self.selected_comp()  # markerad kompetens (från BaseTable)
+        selected_comp = self._selected_comp()  # markerad kompetens (från BaseTable)
         if selected_comp is None:
             return  # inget valt, gör inget
 
@@ -431,24 +432,24 @@ class PersonalRelations(QWidget):
                                    default=False)
 
         if msg_check_ok:
-            kompetenser.personal_kompentens_delete(self._db, selected_comp)
+            personal_kompetens.personal_kompentens_delete(self._db, selected_comp)
             self._event_handler.personal_kompetens_changed.emit()
 
     def add_comment(self):
         new_comment = PersonalKommentar(personal_id=self._current_person_id)
-        CommentDialog(self._db, new_comment, self._event_handler)
-
+        dialog = CommentDialog(self._db, new_comment, self._event_handler)
+        dialog.exec()
 
     def edit_comment(self):
-        selected_comment = self.selected_comment()
+        selected_comment = self._selected_comment()
         if selected_comment is None:
             return
-
         dialog = CommentDialog(self._db, selected_comment, self._event_handler)
+        dialog.exec()
 
 
     def delete_comment(self):
-        selected_comment = self.selected_comment()
+        selected_comment = self._selected_comment()
         if selected_comment is None:
             return
 

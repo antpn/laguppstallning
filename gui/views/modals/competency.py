@@ -1,6 +1,6 @@
 from PySide6.QtWidgets import (
     QDialog, QVBoxLayout, QFormLayout, QComboBox,
-    QLineEdit, QCheckBox, QDialogButtonBox
+    QLineEdit, QCheckBox, QDialogButtonBox, QWidget
 )
 
 from database.connection import Database
@@ -11,8 +11,8 @@ from gui.views.utils import spara_avbryt_buttons
 
 
 class CompetencyDialog(QDialog):
-    def __init__(self, db: Database, competency: PersonalKompetenserView, event_hander:DataEvents):
-        super().__init__()
+    def __init__(self, db: Database, competency: PersonalKompetenserView, event_hander:DataEvents, parent:QWidget|None = None):
+        super().__init__(parent=parent)
         self._db = db
         self._events = event_hander
         self._competency = competency
@@ -50,7 +50,7 @@ class CompetencyDialog(QDialog):
 
     def _fill_competency_types(self):
         self.competency_type.clear()
-        for c in kompetenser.get_types(self._db):
+        for c in personal_kompetens.get_types(self._db):
             self.competency_type.addItem(c.kompetens, c.id)  # visa kompetens, spara id
 
     def _load_existing(self):
@@ -71,8 +71,8 @@ class CompetencyDialog(QDialog):
             kommentar=self.comment.text()
         )
         if self._create:
-            kompetenser.personal_kompentens_insert(self._db, competency)  # ny
+            personal_kompetens.personal_kompentens_insert(self._db, competency)  # ny
         else:
-            kompetenser.personal_kompentens_update(self._db, self._competency.kompetens_id, competency)  # redigera
+            personal_kompetens.personal_kompentens_update(self._db, self._competency.kompetens_id, competency)  # redigera
         self._events.personal_kompetens_changed.emit()
         self.accept()  # stäng dialogen med "sparad"

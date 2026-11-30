@@ -1,4 +1,4 @@
-from PySide6.QtWidgets import QDialog, QLineEdit, QFormLayout, QVBoxLayout, QMessageBox
+from PySide6.QtWidgets import QDialog, QLineEdit, QFormLayout, QVBoxLayout, QMessageBox, QWidget
 
 from database.connection import Database
 from database.crud import personal_kommentar
@@ -8,8 +8,8 @@ from gui.views.utils import spara_avbryt_buttons
 
 
 class CommentDialog(QDialog):
-    def __init__(self, db: Database, comment: PersonalKommentar, event_hander:DataEvents):
-        super().__init__()
+    def __init__(self, db: Database, comment: PersonalKommentar, event_hander:DataEvents, parent:QWidget|None = None):
+        super().__init__(parent=parent)
         self._db = db
         self._event = event_hander
         self._comment = comment
