@@ -4,7 +4,7 @@ from PySide6.QtWidgets import (
 )
 
 from database.connection import Database
-from database.crud import personal_kompetens
+from database.crud import personal_kompetens, kompetenser
 from entities.kompetenser import PersonalKompetenserView, PersonalKompetens
 from gui.models.signals import DataEvents
 from gui.views.utils import spara_avbryt_buttons
@@ -50,7 +50,7 @@ class CompetencyDialog(QDialog):
 
     def _fill_competency_types(self):
         self.competency_type.clear()
-        for c in personal_kompetens.get_types(self._db):
+        for c in kompetenser.select_all(self._db):
             self.competency_type.addItem(c.kompetens, c.id)  # visa kompetens, spara id
 
     def _load_existing(self):

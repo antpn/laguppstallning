@@ -19,21 +19,13 @@ def select_person(db: Database, personal_id: int) -> List[PersonalKompetenserVie
     INNER JOIN personal AS p ON p.id = k.personal_id
     LEFT JOIN kompetenser ON kompetenser.id = k.kompetens_id
     WHERE personal_id = ?
+    ORDER BY kompetenser.kompetens
     """
     res = get_query(db=db, sql=sql, params=(personal_id,))
     if len(res) == 0:
         return []
     else:
         return [PersonalKompetenserView(**r) for r in res]
-
-
-def get_types(db: Database) -> List[Kompetens]:
-    sql = "SELECT * FROM kompetenser"
-    res = get_query(db=db, sql=sql)
-    if len(res) == 0:
-        return []
-    else:
-        return [Kompetens(**r) for r in res]
 
 
 def personal_kompentens_update(db: Database, kompetens_id: int, competency: PersonalKompetens):

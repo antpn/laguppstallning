@@ -108,15 +108,6 @@ class GradeTable(BaseTable[GradesTable, GradeModel]):
     def __init__(self, db: Database, event_handler: DataEvents):
         super().__init__(GradeModel(db, event_handler))
 
-        # Filter
-        self.search = QLineEdit()
-        self.search.setPlaceholderText("Filtrera...")
-        self.proxy.setFilterKeyColumn(-1)  # -1 = filtrera över alla kolumner
-        self.proxy.setFilterCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
-        self.search.textChanged.connect(self.proxy.setFilterFixedString)
-        self._layout.insertWidget(0, self.search)  # lägg överst, ovanför tabellen
-
-
 class EditGradeDialog(QDialog):
     def __init__(self, db: Database, event_handler: DataEvents, grade_id: int | None = None,
                  parent: QWidget | None = None):
@@ -155,7 +146,6 @@ class EditGradeDialog(QDialog):
         return None  # None = användaren avbröt
 
     def _set_data(self):
-        pass
         if self._grade_id is None:
             return
         data = grader.select_grade(self._db, self._grade_id)

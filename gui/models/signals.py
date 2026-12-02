@@ -13,6 +13,7 @@ class DataEvents(QObject):
     priobefattningar_changed = Signal()
     underenheter_changed = Signal()
     plutonsbefattningar_type_changed = Signal()
+    kompetenser_changed = Signal()
 
     def fire_all(self):
         for name, attr in vars(type(self)).items():

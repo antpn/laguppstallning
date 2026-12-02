@@ -37,6 +37,7 @@ class PersonalWindow(QWidget):
         btn_add_person.clicked.connect(self._new_person)
         btn_edit_person.clicked.connect(self._edit_person)
         btn_delete_person.clicked.connect(self._delete_person)
+        self.personal_table.table.doubleClicked.connect(self._edit_person)
 
         layout.addLayout(personal_edit_button_layout)
 
@@ -76,7 +77,6 @@ class PersonalWindow(QWidget):
 
 
 class PersonalTabell(BaseTable[PersonalShortView, PersonalOverViewModel]):
-    person_selected = Signal(int)
 
     def __init__(self, db: Database, event: DataEvents):
         super().__init__(PersonalOverViewModel(db, event))

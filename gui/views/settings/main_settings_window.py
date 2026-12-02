@@ -4,6 +4,7 @@ from PySide6.QtWidgets import QDialog, QListWidget, QStackedWidget, QHBoxLayout,
 
 from database.connection import Database
 from gui.models.signals import DataEvents
+from gui.views.settings.views.competencies_settings_view import CompetenciesSettingsView
 from gui.views.settings.views.database_settings_view import DatabaseSettingsView
 from gui.views.settings.views.grade_settings_view import GradeSettingsView
 from gui.views.settings.views.platoon_settings_view import PlatoonSettingsView
@@ -31,13 +32,15 @@ class SettingsDialog(QDialog):
         position_type_menu_item = QTreeWidgetItem(positions_menu_item, ["Befattningstyper"])
         prio_positions_menu_item = QTreeWidgetItem(positions_menu_item, ["PRIO"])
         grades_menu_item = QTreeWidgetItem(self.nav, ["Grader"])
+        competency_menu_item = QTreeWidgetItem(self.nav, ["Kompetenser"])
         weapon_positions_menu_item = QTreeWidgetItem(self.nav, ["Vapenpositioner"])
         database_menu_item.setData(0, Qt.ItemDataRole.UserRole, 0)
         platoon_positions_menu_item.setData(0, Qt.ItemDataRole.UserRole, 1)
         position_type_menu_item.setData(0, Qt.ItemDataRole.UserRole, 2)
         prio_positions_menu_item.setData(0, Qt.ItemDataRole.UserRole, 3)
         grades_menu_item.setData(0, Qt.ItemDataRole.UserRole, 4)
-        weapon_positions_menu_item.setData(0, Qt.ItemDataRole.UserRole, 5)
+        competency_menu_item.setData(0, Qt.ItemDataRole.UserRole, 5)
+        weapon_positions_menu_item.setData(0, Qt.ItemDataRole.UserRole, 6)
 
 
         self.nav.setFixedWidth(180)
@@ -47,9 +50,10 @@ class SettingsDialog(QDialog):
         self.stack.addWidget(DatabaseSettingsView(self._db, self._event_handler))  # Window 0
         self.stack.addWidget(PlatoonSettingsView(self._db, self._event_handler))  # Window 1
         self.stack.addWidget(PlatoonTypeSettingsView(self._db, self._event_handler))  # Window 2
-        self.stack.addWidget(PrioSettingsView(self._db, self._event_handler))  # Window 2
+        self.stack.addWidget(PrioSettingsView(self._db, self._event_handler))  # Window 3
         self.stack.addWidget(GradeSettingsView(self._db, self._event_handler)) # Window 4
-        self.stack.addWidget(WeaponsSettingsView(self._db, self._event_handler))  # Window 2
+        self.stack.addWidget(CompetenciesSettingsView(self._db, self._event_handler))  # Window 5
+        self.stack.addWidget(WeaponsSettingsView(self._db, self._event_handler))  # Window 6
 
         self.nav.currentItemChanged.connect(self._on_nav_changed)
 

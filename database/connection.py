@@ -2,7 +2,6 @@ from enum import Enum
 from pathlib import Path
 
 import sqlcipher3
-from PySide6.QtWidgets import QMessageBox
 from sqlcipher3 import Connection
 
 from database.migration.engine import _backup_file, _SCRIPTS_DIR, _apply_step, _DATA_PATH, _iter_statements
