@@ -1,4 +1,3 @@
-from PySide6.QtCore import Signal
 from PySide6.QtWidgets import QDialog, QWidget, QLineEdit, QComboBox, QGridLayout, QLabel, QVBoxLayout, QHBoxLayout, \
     QPushButton, QMessageBox, QSizePolicy
 
@@ -168,13 +167,8 @@ class PersonDetails(QWidget):
         print("Loading person", self.current_person_id)
         person_id = self.current_person_id
 
-        if person_id is None:
-            self._clear_all()
-            return
-
         person = personal.get_person(self._db, person_id)
         if person is None:
-            self._clear_all()
             return
 
         self.first_name.setText(person.fornamn or "")
@@ -243,7 +237,7 @@ class PersonDetails(QWidget):
 
 
     def save_person(self) -> int | None:
-        person = PersonTable(
+        person = Person(
             id=self.current_person_id,
             fodelsedatum=clean_text(self.birth_date.text()),
             fornamn=clean_text(self.first_name.text()),
@@ -265,7 +259,15 @@ class PersonDetails(QWidget):
             vpn_las=clean_text(self.vpn_lock.text()),
             ksp_grg=clean_text(self.kps_grg.text()),
             vpn_kommentar=self._vpn_kommentar,
-            vpn_inventerat=self._vpn_inventerat
+            vpn_inventerat=self._vpn_inventerat,
+            befattning_plut_id=self.platoon_position.currentData(),
+            befattning_plut_name=None, # The below ones are not needed.
+            befattnings_id_prio=None,
+            befattning_prio_name=None,
+            grad_name=None,
+            enhet=None,
+            vpn_placering_number=None,
+            vpn_omrade=None,
         )
 
         prio_ok = self._check_prio_duplicate(person)
@@ -282,10 +284,12 @@ class PersonDetails(QWidget):
                 personal.clear_prio_position(self._db, person.befattning_prio)
 
         if self.current_person_id is None:
-            return_id = personal.insert(self._db, person)
+            return_id = personal.insert(self._db, person.parent(PersonTable))
         else:
-            personal.update(self._db, person)
+            personal.update(self._db, person.parent(PersonTable))
             return_id = self.current_person_id
+
+        plutonsbefattningar_personal.update_person_in_position(self._db, return_id, person.befattning_plut_id)
 
         self._event_handler.personal_changed.emit()
         return return_id
@@ -315,28 +319,6 @@ class PersonDetails(QWidget):
             return False
         else:
             return True
-
-    def _clear_all(self):
-        self.current_person_id = None
-        self.first_name.clear()
-        self.last_name.clear()
-        self.birth_date.clear()
-        self.email.clear()
-        self.phone1.clear()
-        self.phone2.clear()
-        self.address.clear()
-        self.postal_code.clear()
-        self.city.clear()
-        self.grade.clear()
-        self.grade_since.clear()
-        self.position.clear()
-        self.position_sice.clear()
-        self.workplace.clear()
-        self.vpn_nr.clear()
-        self.rp_id.clear()
-        self.vpn_lock.clear()
-        self.kps_grg.clear()
-        self.vpn_position.clear()
 
 
 class PersonalRelations(QWidget):
