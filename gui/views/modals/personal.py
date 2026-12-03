@@ -103,12 +103,12 @@ class PersonDetails(QWidget):
 
         grid = QGridLayout()
 
-        grid.addWidget(QLabel("Förnamn"), 0, 0, 1, 1)
-        grid.addWidget(self.first_name, 0, 1, 1, 2)
-        grid.addWidget(QLabel("Efternamn"), 0, 3, 1, 1)
-        grid.addWidget(self.last_name, 0, 4, 1, 2)
-        grid.addWidget(QLabel("Födelsedatum"), 0, 6, 1, 1)
-        grid.addWidget(self.birth_date, 0, 7, 1, 2)
+        grid.addWidget(QLabel("Efternamn"), 0, 0, 1, 1)
+        grid.addWidget(self.last_name, 0, 1, 1, 1)
+        grid.addWidget(QLabel("Förnamn"), 0, 2, 1, 1)
+        grid.addWidget(self.first_name, 0, 3, 1, 1)
+        grid.addWidget(QLabel("Födelsedatum"), 0, 4, 1, 1)
+        grid.addWidget(self.birth_date, 0, 5, 1, 2)
 
         grid.addWidget(QLabel("E-post"), 1, 0)
         grid.addWidget(self.email, 1, 1, 1, 3)
@@ -134,7 +134,7 @@ class PersonDetails(QWidget):
         grid.addWidget(self.city, 3, 7, 1, 3)
 
         grid.addWidget(QLabel('Befattning pluton'), 4,0,1,1)
-        grid.addWidget(self.platoon_position, 4,1,1,2)
+        grid.addWidget(self.platoon_position, 4,1,1,1)
 
         grid.addWidget(QLabel("Arbetsplats"), 4, 4, 1, 1)
         grid.addWidget(self.workplace, 4, 5, 1, 5)
@@ -197,10 +197,10 @@ class PersonDetails(QWidget):
         self.city.setText(person.postort or "")
         grade_index = self.grade.findData(person.grad)
         self.grade.setCurrentIndex(grade_index)
-        self.grade_since.setText(str(person.grad_sedan) or "")
+        self.grade_since.setText(str(person.grad_sedan) if person.grad_sedan is not None else "")
         position_index = self.position.findData(person.befattning_prio)
         self.position.setCurrentIndex(position_index)
-        self.position_sice.setText(str(person.i_befattning_sedan) or "")
+        self.position_sice.setText(str(person.i_befattning_sedan) if person.i_befattning_sedan is not None else "")
         self.workplace.setText(person.arbete or "")
 
         platoon_position_idx = self.platoon_position.findData(person.befattning_plut_id)
