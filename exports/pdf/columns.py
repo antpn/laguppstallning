@@ -46,11 +46,11 @@ PERSONNEL_WEAPONS = [
 
 PRIO_COLUMNS = [
     ColumnSpec(field='befattnings_id', header='PRIO ID', width=20 * mm),
-    ColumnSpec(field='prio_befattning', header='Befattning PRIO', width=35 * mm),
-    ColumnSpec(field='fodelsedatum', header='Födelsedatum', width=20 * mm),
-    ColumnSpec(field='namn', header='Namn', width=30 * mm),
-    ColumnSpec(field='i_befattning_sedan', header='PRIO-befattning sedan', width=25 * mm),
-    ColumnSpec(field='befattning', header='Befattning', width=25 * mm)
+    ColumnSpec(field='prio_befattning', header='Befattning PRIO', width=40 * mm),
+    ColumnSpec(field='fodelsedatum', header='Födelsedatum', width=25 * mm),
+    ColumnSpec(field='namn', header='Namn', width=40 * mm),
+    ColumnSpec(field='i_befattning_sedan', header='PRIO-bef sedan', width=25 * mm),
+    ColumnSpec(field='befattning', header='Befattning', width=35 * mm)
 ]
 
 PLATOON_COLUMNS = [

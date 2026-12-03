@@ -1,3 +1,4 @@
+from copy import copy
 from datetime import date, datetime
 from functools import cache
 from typing import Generator, Any
@@ -55,7 +56,7 @@ _NO_PADDING = [
 ]
 # --------------------------------------------------------------------------
 
-@cache
+
 def styles() -> dict[str, ParagraphStyle]:
     """Styles for the document"""
     base = getSampleStyleSheet()
@@ -166,6 +167,7 @@ def cell_paragraph(
         should_truncate: bool = True
 ) -> Paragraph:
     paragraph_style = styles()['cell']
+    paragraph_style.alignment = 0
 
     if content is None:
         text = ""
