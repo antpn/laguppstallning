@@ -1,6 +1,6 @@
 CREATE TABLE plutonsbefattning_type (
 	id INTEGER PRIMARY KEY,
-	type TEXT NOT NULL
+	type TEXT NOT NULL,
 	sorteringsordning INTEGER NOT NULL
 );
 
