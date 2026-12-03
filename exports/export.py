@@ -6,6 +6,7 @@ from PySide6.QtWidgets import QMessageBox
 from database.connection import Database
 from database.crud import personal, platser_kassun, plutonsbefattningar_personal
 from database.crud.personal import get_personnel_for_pdf
+from database.crud.plutonsbefattningar_personal import get_personnel_positions_for_pdf
 from entities.entities import Entity
 from entities.person import Person
 from exports.excel.export import render_call_list_excel, render_personal_list_excel, render_personal_weapons_excel, \
@@ -28,26 +29,29 @@ EXPORT_PDF_FUNCTIONS = {
         function=render_call_list_report,
         query=get_personnel_for_pdf,
         filter_function=True,
-        kwargs={"order_by": "e.sorteringsordning NULLS LAST, pb.sorteringsordning NULLS LAST"}
+        kwargs={"order_by": "e.sorteringsordning NULLS LAST, pb.sorteringsordning NULLS LAST",
+            "extra_filter":"p.id IS NOT NULL"}
     ),
     ReportType.PERSONNEL: ExportFunctions(
         function=render_personal_list_report,
         query=get_personnel_for_pdf,
         filter_function=True,
-        kwargs={"order_by": "namn NULLS LAST"}
+        kwargs={"order_by": "namn NULLS LAST",
+            "extra_filter":"p.id IS NOT NULL"}
     ),
     ReportType.PERSONNEL_WEAPONS: ExportFunctions(
         function=render_personal_weapons_report,
         query=get_personnel_for_pdf,
-        filter_function=False,
+        filter_function=True,
         kwargs={
-            "order_by": "namn NULLS LAST"
+            "order_by": "namn NULLS LAST",
+            "extra_filter":"p.id IS NOT NULL"
         }
     ),
     ReportType.POSITION_PRIO:  ExportFunctions(
         function=render_personal_prio_report,
         query=get_personnel_for_pdf,
-        filter_function=False,
+        filter_function=True,
         kwargs={
             "order_by": "befattnings_id NULLS LAST, namn NULLS LAST",
             "extra_filter": "befattnings_id IS NOT NULL"
@@ -55,11 +59,10 @@ EXPORT_PDF_FUNCTIONS = {
     ),
     ReportType.POSITION_PLATOON: ExportFunctions(
         function=render_positions_report,
-        query=get_personnel_for_pdf,
-        filter_function=False,
+        query=get_personnel_positions_for_pdf,
+        filter_function=True,
         kwargs={
             "order_by": "e.sorteringsordning NULLS LAST, pb.sorteringsordning NULLS LAST",
-            "extra_filter": "b.befattning IS NOT NULL"
         }
     ),
     ReportType.WEAPONS: ExportFunctions(
@@ -84,7 +87,9 @@ EXPORT_EXCEL_FUNCTIONS = {
         function=render_call_list_excel,
         query=get_personnel_for_pdf,
         filter_function=True,
-        kwargs={"order_by": "e.sorteringsordning NULLS LAST, pb.sorteringsordning NULLS LAST"}
+        kwargs={
+            "order_by": "e.sorteringsordning NULLS LAST, pb.sorteringsordning NULLS LAST",
+            "extra_filter":"ppb.id IS NOT NULL"}
     ),
     ReportType.PERSONNEL: ExportFunctions(
         function=render_personal_list_excel,
@@ -97,7 +102,8 @@ EXPORT_EXCEL_FUNCTIONS = {
         query=get_personnel_for_pdf,
         filter_function=False,
         kwargs={
-            "order_by": "namn NULLS LAST"
+            "order_by": "namn NULLS LAST",
+            "extra_filter":"ppb.id IS NOT NULL"
         }
     ),
     ReportType.POSITION_PRIO: ExportFunctions(
@@ -111,7 +117,7 @@ EXPORT_EXCEL_FUNCTIONS = {
     ),
     ReportType.POSITION_PLATOON: ExportFunctions(
         function=render_positions_excel,
-        query=get_personnel_for_pdf,
+        query=get_personnel_positions_for_pdf,
         filter_function=False,
         kwargs={
             "order_by": "e.sorteringsordning NULLS LAST, pb.sorteringsordning NULLS LAST",

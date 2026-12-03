@@ -1,7 +1,8 @@
 from database.connection import Database
 from database.crud import underenheter, plutonsbefattning_type
-from database.utils import get_query, run_query
+from database.utils import get_query, run_query, parse_filter_with_none
 from entities.misc import Pivot
+from entities.person import PersonalListPDF
 from entities.plutonsbefattningar import PlutonsBefattningarPersonal, PositionsAndId
 from gui.views.utils import NewPositions, OrderedItem
 
@@ -215,3 +216,44 @@ def get_summary(db: Database) -> Pivot:
             for r in rows
         ]
     )
+
+def get_personnel_positions_for_pdf(db: Database, subunits_filter: list[int | None] = [],
+                          extra_filter: str | None = None, order_by: str = None) -> list[PersonalListPDF]:
+    where_str, params = parse_filter_with_none('e.id', subunits_filter, extra_filter)
+
+    order_by = '' if order_by is None else f'ORDER BY {order_by}'
+
+    sql = f"""
+    SELECT
+	e.enhet,
+	b.befattning, 
+	efternamn || ' ' || fornamn AS namn, 
+	tel1,
+	epost,
+	adress,
+	tel2,
+	arbete, 
+	fodelsedatum,
+	g.grad,
+	grad_sedan,
+	ppb.befattnings_id, 
+	ppb.befattning AS prio_befattning,
+	i_befattning_sedan,
+	vpn_nr,
+	vpn_rodpunkt,
+	vpn_las,
+	ksp_grg,
+	vpn_kommentar,
+	vpn_inventerat
+    FROM plutonsbefattningar_personal AS pb
+    FULL JOIN personal AS p ON p.id = pb.personal_id
+    LEFT JOIN plutonsbefattningar AS b ON b.id = pb.befattning_id
+    LEFT JOIN underenheter AS e ON e.id =  pb.enhet
+	LEFT JOIN grader AS g ON g.id = p.grad
+	LEFT JOIN priobefattningar AS ppb ON ppb.id = p.befattning_prio
+    {where_str}
+    {order_by}
+    """
+    res = get_query(db, sql, params)
+
+    return [PersonalListPDF(**r) for r in res]

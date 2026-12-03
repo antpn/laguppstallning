@@ -189,7 +189,7 @@ def get_personnel_for_pdf(db: Database, subunits_filter: list[int | None] = [],
     LEFT JOIN plutonsbefattningar AS b ON b.id = pb.befattning_id
     LEFT JOIN underenheter AS e ON e.id =  pb.enhet
 	LEFT JOIN grader AS g ON g.id = p.grad
-	LEFT JOIN priobefattningar AS ppb ON ppb.id = p.befattning_prio
+	FULL JOIN priobefattningar AS ppb ON ppb.id = p.befattning_prio
     {where_str}
     {order_by}
     """
