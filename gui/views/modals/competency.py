@@ -1,6 +1,6 @@
 from PySide6.QtWidgets import (
     QDialog, QVBoxLayout, QFormLayout, QComboBox,
-    QLineEdit, QCheckBox, QDialogButtonBox, QWidget
+    QLineEdit, QCheckBox, QWidget
 )
 
 from database.connection import Database

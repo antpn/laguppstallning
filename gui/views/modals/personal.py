@@ -2,7 +2,7 @@ from PySide6.QtWidgets import QDialog, QWidget, QLineEdit, QComboBox, QGridLayou
     QPushButton, QMessageBox, QSizePolicy
 
 from database.connection import Database
-from database.crud import personal, grader, priobefattningar, personal_kompetens, personal_kommentar, underenheter, \
+from database.crud import personal, grader, priobefattningar, personal_kompetens, personal_kommentar, \
     plutonsbefattningar_personal
 from database.crud.platser_kassun import get_position_list
 from entities.kommentar import PersonalKommentar

@@ -3,7 +3,7 @@ from typing import List
 
 from database.connection import Database
 from database.utils import get_query, run_query
-from entities.kompetenser import PersonalKompetenserView, Kompetens, PersonalKompetens
+from entities.kompetenser import PersonalKompetenserView, PersonalKompetens
 
 
 def select_person(db: Database, personal_id: int) -> List[PersonalKompetenserView]:

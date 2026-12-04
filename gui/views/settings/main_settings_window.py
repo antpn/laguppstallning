@@ -1,5 +1,5 @@
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QDialog, QListWidget, QStackedWidget, QHBoxLayout, QPushButton, QVBoxLayout, QWidget, \
+from PySide6.QtWidgets import QDialog, QStackedWidget, QHBoxLayout, QPushButton, QVBoxLayout, QWidget, \
     QTreeWidget, QTreeWidgetItem
 
 from database.connection import Database

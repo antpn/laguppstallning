@@ -1,5 +1,3 @@
-from PySide6.QtCore import QModelIndex, Qt
-
 from database.connection import Database
 from database.crud import platser_kassun
 from entities.kassunlista import KassunlistaPersonal

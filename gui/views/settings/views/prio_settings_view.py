@@ -1,4 +1,3 @@
-from PySide6.QtCore import Qt
 from PySide6.QtGui import QIntValidator
 from PySide6.QtWidgets import QWidget, QVBoxLayout, QLineEdit, QGroupBox, QDialog, QFormLayout, QCheckBox, QMessageBox
 

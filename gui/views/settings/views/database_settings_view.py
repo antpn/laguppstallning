@@ -3,7 +3,7 @@ from gui.models.signals import DataEvents
 from PySide6.QtCore import QSettings
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel,
-    QLineEdit, QPushButton, QFileDialog, QMessageBox
+    QLineEdit, QPushButton, QMessageBox
 )
 
 from database.connection import Database

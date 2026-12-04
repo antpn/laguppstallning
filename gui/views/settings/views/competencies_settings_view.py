@@ -1,7 +1,6 @@
 from dataclasses import dataclass
 
-from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QWidget, QGroupBox, QVBoxLayout, QHBoxLayout, QLineEdit, QDialog, QFormLayout, QMessageBox
+from PySide6.QtWidgets import QWidget, QGroupBox, QVBoxLayout, QLineEdit, QDialog, QFormLayout, QMessageBox
 
 from database.connection import Database
 from database.crud import kompetenser

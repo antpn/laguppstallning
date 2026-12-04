@@ -1,10 +1,9 @@
-from PySide6.QtCore import QSignalBlocker
 from PySide6.QtWidgets import QWidget, QHBoxLayout, QGroupBox, QVBoxLayout, QLabel, QGridLayout, QMessageBox
 
 from database.connection import Database
-from database.crud import underenheter, plutonsbefattningar_personal, plutonsbefattningar, plutonsbefattning_type
+from database.crud import plutonsbefattning_type
 from gui.models.signals import DataEvents
-from gui.views.utils import OrderableList, NewEditRemoveButtonRow, MoveItemsButtons, MoveAddItemsButtons, OrderedItem, \
+from gui.views.utils import OrderableList, NewEditRemoveButtonRow, MoveItemsButtons, OrderedItem, \
     NewEditDialog, ja_nej_msg_box
 
 

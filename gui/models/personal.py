@@ -1,7 +1,7 @@
 from database.connection import Database
 from database.crud import personal
 
-from entities.person import PersonalShortView, Person
+from entities.person import Person
 from gui.models.signals import DataEvents
 from gui.models.utils import BaseTableModel
 
