@@ -12,12 +12,14 @@ import os
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import PyInstaller.__main__
 
 # --- Anpassa efter projektet ---
 APP_NAME = "Laguppstallning"
+DISPLAY_NAME = "Laguppställning"
 ENTRY_POINT = "main.py"
 VERSION_FILE = Path("_version.py")
 MIGRATIONS_DIR = "database/migration/scripts"
@@ -28,6 +30,8 @@ INSTALLER_SCRIPT = Path("installer.iss")
 
 ROOT = Path(__file__).resolve().parent
 DIST = ROOT / "dist"
+IS_WINDOWS = sys.platform == "win32"
+IS_MAC = sys.platform == "darwin"
 
 def git_version() -> str:
     """
@@ -43,12 +47,19 @@ def git_version() -> str:
         return "okand"
     return out.removeprefix("v")
 
+def app_path() -> Path:
+    """
+    Generate the path to the final program.
+    :return: An app package on Mac, a folder path on Windows.
+    """
+    return DIST / (f"{APP_NAME}.app" if IS_MAC else APP_NAME)
+
 def check_inputs() -> None:
     """
     Check that all is in place or else abort
     :return:
     """
-    icon = ICON_WINDOWS if sys.platform == "win32" else ICON_MAC
+    icon = ICON_MAC if IS_MAC else ICON_WINDOWS
     missing = [p for p in (ENTRY_POINT, MIGRATIONS_DIR, icon, WINDOW_ICON) if not Path(p).exists()]
     if missing:
         sys.exit("'Missing': " + ", ".join(missing))
@@ -69,7 +80,10 @@ def verify_build() -> None:
     Verify tha everything is in place and that the test data did not get added to the build
     :return: None, but sys.exit if anything went wrong
     """
-    files = list(DIST.rglob("*"))
+    app = app_path()
+    if not app.exists():
+        sys.exit(f"Error: {app.name} was not created!")
+    files = list(app.rglob("*"))
     if any(p.name == ".data" for p in files):
         sys.exit("Error: .data has been added to the build!")
     migrations = Path(MIGRATIONS_DIR).name
@@ -95,14 +109,39 @@ def find_iscc() -> str | None:
     return None
 
 
-def build_installer(version: str) -> None:
-    if sys.platform != "win32": # Check the OS
-        sys.exit("The installer can only run on Windows.")
+def build_windows_installer(version: str) -> None:
     iscc = find_iscc()
     if not iscc:
         sys.exit("Could not find Inno Setup (ISCC.exe). Install it and try again.")
     subprocess.run([iscc, f"/DMyAppVersion={version}", str(INSTALLER_SCRIPT)], check=True)
 
+def build_dmg(version: str) -> None:
+    """Creates a Mac app package in a .dmg file, with a shortcut to the App folder."""
+    app = app_path()
+    staging = ROOT / "build" / "dmg"
+    shutil.rmtree(staging, ignore_errors=True)
+    staging.mkdir(parents=True)
+    # ditto preserves symlinks and signatures in the app package
+    subprocess.run(["ditto", str(app), str(staging / app.name)], check=True)
+    (staging / "Applications").symlink_to("/Applications")
+
+    dmg = DIST / f"{APP_NAME}-{version}-mac.dmg"
+    cmd = ["hdiutil", "create", "-volname", DISPLAY_NAME, "-srcfolder", str(staging),
+           "-ov", "-format", "UDZO", str(dmg)]
+    for _ in range(3):  # hdiutil does sometimes file in CI ("Resource busy")
+        if subprocess.run(cmd).returncode == 0:
+            print(f"Skapade {dmg.name}")
+            return
+        time.sleep(5)
+    sys.exit("Kunde inte skapa .dmg-filen.")
+
+def build_installer(version: str) -> None:
+    if IS_WINDOWS:
+        build_windows_installer(version)
+    elif IS_MAC:
+        build_dmg(version)
+    else:
+        sys.exit("Installer can only be built on Windows and Mac.")
 
 def main() -> None:
     parser = argparse.ArgumentParser()
@@ -112,14 +151,9 @@ def main() -> None:
     os.chdir(ROOT)
     check_inputs()
 
-    version = git_version()
+    version = os.environ.get("APP_VERSION") or git_version()
     VERSION_FILE.write_text(f'__version__ = "{version}"\n', encoding="utf-8")
     print(f"Building {APP_NAME} {version}")
-
-    # Make the version available to the next steps in GitHub Actions
-    if gh_output := os.environ.get("GITHUB_OUTPUT"):
-        with open(gh_output, "a", encoding="utf-8") as f:
-            f.write(f"version={version}\n")
 
     PyInstaller.__main__.run([
         ENTRY_POINT,

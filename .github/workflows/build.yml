@@ -1,0 +1,135 @@
+# Lägg filen i .github/workflows/build.yml
+#
+# Bygger programmet för Windows och Mac och skapar en GitHub Release.
+# Startas manuellt: Actions -> Build & release -> Run workflow.
+#
+# Så gör du en release:
+#   1. Tagga commiten på master, t.ex. v1.2.0, och pusha taggen.
+#   2. Kör workflowen. Lämna fältet tomt så byggs den senaste taggen,
+#      eller skriv in en annan tagg för att bygga just den.
+name: Build & release
+run-name: Release ${{ inputs.tag || 'senaste taggen' }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tagg att bygga, t.ex. v1.2.0 (tomt = senaste taggen)"
+        required: false
+        default: ""
+
+# En release i taget
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+      version: ${{ steps.tag.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # hämta alla taggar
+
+      - name: Välj tagg
+        id: tag
+        env:
+          TAG_INPUT: ${{ inputs.tag }}
+        run: |
+          semver='^v[0-9]+\.[0-9]+\.[0-9]+$'
+          tag="${TAG_INPUT// /}"
+
+          # Valdes en tagg i "Use workflow from" används den
+          if [ -z "$tag" ] && [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            tag="$GITHUB_REF_NAME"
+          fi
+
+          # Annars den senaste versionstaggen
+          if [ -z "$tag" ]; then
+            tag=$(git tag --list | grep -E "$semver" | sort -V | tail -n1 || true)
+            if [ -z "$tag" ]; then
+              echo "::error::Hittar ingen versionstagg. Skapa och pusha en tagg först, t.ex. v0.1.0."
+              exit 1
+            fi
+          fi
+
+          [[ "$tag" == v* ]] || tag="v$tag"   # "1.2.0" fungerar också
+          if ! grep -qE "$semver" <<< "$tag"; then
+            echo "::error::$tag är inte en giltig versionstagg (formatet är v1.2.3)."
+            exit 1
+          fi
+          if ! git rev-parse -q --verify "refs/tags/$tag" > /dev/null; then
+            echo "::error::Taggen $tag finns inte på GitHub. Har du pushat den?"
+            exit 1
+          fi
+
+          echo "Bygger $tag"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: version
+    strategy:
+      matrix:
+        include:
+          - os: windows-latest
+            file: dist/Laguppstallning-*-setup.exe
+          - os: macos-latest   # Apple Silicon (M1 och senare)
+            file: dist/Laguppstallning-*-mac.dmg
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.version.outputs.tag }}   # bygg exakt den taggade koden
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"   # samma version som du kör lokalt
+          cache: pip
+
+      - name: Installera beroenden
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Installera Inno Setup
+        if: runner.os == 'Windows'
+        run: choco install innosetup -y --no-progress
+
+      - name: Bygg program och installer
+        env:
+          APP_VERSION: ${{ needs.version.outputs.version }}
+        run: python build.py --installer
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: build-${{ runner.os }}
+          path: ${{ matrix.file }}
+          if-no-files-found: error
+
+  release:
+    needs: [version, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # behövs för att skapa releasen
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: release
+          merge-multiple: true
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.version.outputs.tag }}
+          name: Laguppställning ${{ needs.version.outputs.version }}
+          generate_release_notes: true   # listar de PR:ar som ingår
+          files: release/*
