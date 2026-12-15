@@ -6,7 +6,7 @@ password twice."""
 from PySide6.QtWidgets import QInputDialog, QLineEdit, QMessageBox
 
 from database.connection import Database, _key_pragma
-from gui.models.password_prompt import NewPasswordDialog
+from gui.views.modals.password_prompt import NewPasswordDialog
 
 
 def verify_current_password(db: Database, parent=None) -> bool:

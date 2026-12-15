@@ -160,7 +160,8 @@ class PersonDetails(QWidget):
         self._event_handler.priobefattningar_changed.connect(self.update_befattning_list)
         self._event_handler.platser_kassun_changed.connect(self.update_vpn_position_list)
 
-        self.load_person()
+        if self.current_person_id is not None:
+            self.load_person()
 
 
     def load_person(self):
@@ -290,6 +291,8 @@ class PersonDetails(QWidget):
             return_id = self.current_person_id
 
         plutonsbefattningar_personal.update_person_in_position(self._db, return_id, person.befattning_plut_id)
+
+        self.current_person_id = return_id
 
         self._event_handler.personal_changed.emit()
         return return_id

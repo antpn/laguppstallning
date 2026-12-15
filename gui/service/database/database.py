@@ -6,7 +6,7 @@ from PySide6.QtWidgets import QMessageBox, QFileDialog, QInputDialog, QLineEdit,
 
 import settings_keys
 from database.connection import Database, DatabaseException
-from gui.models.password_prompt import NewPasswordDialog
+from gui.views.modals.password_prompt import NewPasswordDialog
 from gui.models.signals import DataEvents
 
 FILE_FILTER = "Databas (*.db)"
